@@ -103,6 +103,12 @@
       getRedirectResult,
       onAuthStateChanged,
     } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      runTransaction,
+      serverTimestamp,
+    } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
     const FIREBASE_BASE_CONFIG = {
       authDomain: 'livefyiptv.firebaseapp.com',
@@ -157,8 +163,10 @@
       throw new Error('Firebase Web config unavailable');
     }
 
+    const FIRESTORE_DATABASE_ID = 'ai-studio-android-livefyip-9ed7463e-d4ae-44f6-8059-01ca3f252c79';
     const app = getApps().length > 0 ? getApp() : initializeApp(fbConfig);
     const auth = getAuth(app);
+    const db = getFirestore(app, FIRESTORE_DATABASE_ID);
     useDeviceLanguage(auth);
     await setPersistence(auth, browserLocalPersistence).catch(() => {});
 
@@ -170,12 +178,121 @@
     const statusDesc = document.getElementById('statusDesc');
     const errorMsg = document.getElementById('errorMsg');
     const signInBtn = document.getElementById('signInBtn');
+    let signInRecorded = false;
+    let redirectScheduled = false;
 
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
+    function getUtcBucketInfo(d = new Date()) {
+      const year = d.getUTCFullYear();
+      const month = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(d.getUTCDate()).padStart(2, '0');
+      const hour = String(d.getUTCHours()).padStart(2, '0');
+      const min5 = String(Math.floor(d.getUTCMinutes() / 5) * 5).padStart(2, '0');
+      return {
+        bucketKey: `b_${year}${month}${day}${hour}${min5}`,
+        bucketIso: `${year}-${month}-${day}T${hour}:${min5}:00.000Z`,
+      };
+    }
+
+    async function recordAuthSignInEvent(user) {
+      if (!user || signInRecorded) return true;
+      const bucketInfo = getUtcBucketInfo(new Date());
+      const signKey = `admxtv_signin_ev_v1_${user.uid}_${bucketInfo.bucketKey}`;
+      if (sessionStorage.getItem(signKey)) {
+        signInRecorded = true;
+        return true;
+      }
+      signInRecorded = true;
+
+      try {
+        const needsSession = !sessionStorage.getItem('admxtv_session_started_v1');
+        const needsBucket = sessionStorage.getItem('admxtv_active_bucket_v1') !== bucketInfo.bucketKey;
+        const needsEngaged = !sessionStorage.getItem('admxtv_session_engaged_v1');
+
+        await Promise.all([
+          runTransaction(db, async (tx) => {
+            const ref = doc(db, 'traffic_metrics', 'live');
+            const snap = await tx.get(ref);
+            if (!snap.exists()) {
+              tx.set(ref, {
+                pageViews: 0,
+                uniqueSessions: needsSession ? 1 : 0,
+                engagedSessions: needsEngaged ? 1 : 0,
+                streamPlays: 0,
+                downloads: 0,
+                signIns: 1,
+                totalEvents: 1,
+                pageHome: 0,
+                pageWeb: 0,
+                pageApps: 0,
+                pageVersions: 0,
+                pageRoadmap: 0,
+                pageStatus: 0,
+                pageLegal: 0,
+                updatedAt: serverTimestamp(),
+              });
+            } else {
+              const curr = snap.data() || {};
+              const patch = {
+                signIns: (Number(curr.signIns) || 0) + 1,
+                totalEvents: (Number(curr.totalEvents) || 0) + 1,
+                updatedAt: serverTimestamp(),
+              };
+              if (needsSession) patch.uniqueSessions = (Number(curr.uniqueSessions) || 0) + 1;
+              if (needsEngaged) patch.engagedSessions = (Number(curr.engagedSessions) || 0) + 1;
+              tx.update(ref, patch);
+            }
+          }),
+          runTransaction(db, async (tx) => {
+            const ref = doc(db, 'activity_buckets', bucketInfo.bucketKey);
+            const snap = await tx.get(ref);
+            if (!snap.exists()) {
+              tx.set(ref, {
+                bucketKey: bucketInfo.bucketKey,
+                bucketIso: bucketInfo.bucketIso,
+                totalEvents: 1,
+                pageViews: 0,
+                streamPlays: 0,
+                downloads: 0,
+                signIns: 1,
+                activeSessions: needsBucket ? 1 : 0,
+                updatedAt: serverTimestamp(),
+              });
+            } else {
+              const curr = snap.data() || {};
+              const patch = {
+                signIns: (Number(curr.signIns) || 0) + 1,
+                totalEvents: (Number(curr.totalEvents) || 0) + 1,
+                updatedAt: serverTimestamp(),
+              };
+              if (needsBucket) patch.activeSessions = (Number(curr.activeSessions) || 0) + 1;
+              tx.update(ref, patch);
+            }
+          }),
+        ]);
+
+        sessionStorage.setItem(signKey, '1');
+        if (needsSession) sessionStorage.setItem('admxtv_session_started_v1', '1');
+        if (needsEngaged) sessionStorage.setItem('admxtv_session_engaged_v1', '1');
+        if (needsBucket) sessionStorage.setItem('admxtv_active_bucket_v1', bucketInfo.bucketKey);
+        return true;
+      } catch (_) {
+        try {
+          sessionStorage.setItem('admxtv_pending_signin_v1', JSON.stringify({ uid: user.uid, ts: Date.now() }));
+        } catch (__) {}
+        return false;
+      }
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user && !redirectScheduled) {
+        redirectScheduled = true;
         statusTitle.textContent = 'Signed In!';
         statusDesc.textContent = `Connected as ${user.email || 'Google User'}. Redirecting to ADMxTV...`;
-        setTimeout(() => { window.location.replace('/'); }, 400);
+        await Promise.race([
+          recordAuthSignInEvent(user),
+          new Promise((resolve) => setTimeout(resolve, 1200)),
+        ]);
+        window.location.replace('/');
       }
     });
 

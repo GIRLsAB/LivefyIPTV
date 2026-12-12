@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="../../portal.css?v=1.1.40">
+  <link rel="stylesheet" href="../../portal.css?v=1.1.41">
 </head>
 <body>
 
@@ -93,7 +93,7 @@
 
 <footer id="portalFooter"></footer>
 
-<script src="../../portal.js?v=1.1.40"></script>
+<script src="../../portal.js?v=1.1.41"></script>
 <script>
   (function initAllVersionsPage() {
     const P = window.ADMxTVPortal;
@@ -310,6 +310,9 @@
           if (plat && plat !== 'other') {
             P.recordAppDownload(plat);
             P.showPortalToast(`Downloading ${plat.toUpperCase()} package (+1 recorded)`);
+          } else {
+            P.trackTrafficEvent('download');
+            P.showPortalToast('Downloading release package (+1 recorded)');
           }
         });
       });

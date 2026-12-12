@@ -1846,8 +1846,10 @@ function getUtcBucketInfo(dateInput = new Date()) {
 
 let lastStreamPlayEventKey = '';
 let lastStreamPlayEventTs = 0;
+let lastWebInteractionTs = 0;
+let webTrafficWriteQueue = Promise.resolve();
 
-async function trackWebTrafficEvent(eventType, meta = {}) {
+async function runTrackWebTrafficEvent(eventType, meta = {}) {
   try {
     const ready = await ensureFirebaseInitialized();
     if (!ready || !fbDb || !fbSdk) return false;
@@ -1858,7 +1860,6 @@ async function trackWebTrafficEvent(eventType, meta = {}) {
       if (sessionStorage.getItem('admxtv_active_bucket_v1') === bucketInfo.bucketKey) {
         return false;
       }
-      sessionStorage.setItem('admxtv_active_bucket_v1', bucketInfo.bucketKey);
       const bucketRef = fsMod.doc(fbDb, 'activity_buckets', bucketInfo.bucketKey);
       try {
         await fsMod.runTransaction(fbDb, async (tx) => {
@@ -1879,14 +1880,18 @@ async function trackWebTrafficEvent(eventType, meta = {}) {
             });
           }
         });
-      } catch (_) {}
-      return true;
+        sessionStorage.setItem('admxtv_active_bucket_v1', bucketInfo.bucketKey);
+        return true;
+      } catch (_) {
+        return false;
+      }
     }
 
+    let pvKey = '';
+    let signKey = '';
     if (eventType === 'page_view') {
-      const pvKey = `admxtv_pv_v1_web_${bucketInfo.bucketKey}`;
+      pvKey = `admxtv_pv_v1_web_${bucketInfo.bucketKey}`;
       if (sessionStorage.getItem(pvKey)) return false;
-      sessionStorage.setItem(pvKey, '1');
     } else if (eventType === 'stream_play') {
       const streamKey = String(meta.channelUrl || meta.channelName || 'stream');
       const now = Date.now();
@@ -1895,29 +1900,33 @@ async function trackWebTrafficEvent(eventType, meta = {}) {
       }
       lastStreamPlayEventKey = streamKey;
       lastStreamPlayEventTs = now;
+    } else if (eventType === 'interaction') {
+      const now = Date.now();
+      if (now - lastWebInteractionTs < 25000) {
+        return false;
+      }
     } else if (eventType === 'sign_in') {
-      const signKey = `admxtv_signin_ev_v1_${meta.uid || 'user'}`;
-      if (sessionStorage.getItem(signKey)) return false;
-      sessionStorage.setItem(signKey, '1');
+      signKey = `admxtv_signin_ev_v1_${meta.uid || 'user'}_${bucketInfo.bucketKey}`;
+      if (!meta.force && sessionStorage.getItem(signKey)) return false;
     }
 
     const tDelta = { totalEvents: 1 };
     const bDelta = { totalEvents: 1 };
 
-    if (!sessionStorage.getItem('admxtv_session_started_v1')) {
-      sessionStorage.setItem('admxtv_session_started_v1', '1');
+    const needsUniqueSession = !sessionStorage.getItem('admxtv_session_started_v1');
+    if (needsUniqueSession) {
       tDelta.uniqueSessions = 1;
     }
 
     const prevEvents = Number(sessionStorage.getItem('admxtv_session_events_v1') || 0);
-    sessionStorage.setItem('admxtv_session_events_v1', String(prevEvents + 1));
-    if (prevEvents >= 1 && !sessionStorage.getItem('admxtv_session_engaged_v1')) {
-      sessionStorage.setItem('admxtv_session_engaged_v1', '1');
+    const needsEngaged = (prevEvents >= 1 || eventType === 'stream_play' || eventType === 'interaction' || eventType === 'sign_in' || eventType === 'download')
+      && !sessionStorage.getItem('admxtv_session_engaged_v1');
+    if (needsEngaged) {
       tDelta.engagedSessions = 1;
     }
 
-    if (sessionStorage.getItem('admxtv_active_bucket_v1') !== bucketInfo.bucketKey) {
-      sessionStorage.setItem('admxtv_active_bucket_v1', bucketInfo.bucketKey);
+    const needsBucketSession = sessionStorage.getItem('admxtv_active_bucket_v1') !== bucketInfo.bucketKey;
+    if (needsBucketSession) {
       bDelta.activeSessions = 1;
     }
 
@@ -1938,6 +1947,7 @@ async function trackWebTrafficEvent(eventType, meta = {}) {
 
     const trafficRef = fsMod.doc(fbDb, 'traffic_metrics', 'live');
     const bucketRef = fsMod.doc(fbDb, 'activity_buckets', bucketInfo.bucketKey);
+    let anyWriteSucceeded = false;
 
     try {
       await fsMod.runTransaction(fbDb, async (tx) => {
@@ -1962,6 +1972,7 @@ async function trackWebTrafficEvent(eventType, meta = {}) {
           tx.update(trafficRef, patch);
         }
       });
+      anyWriteSucceeded = true;
     } catch (_) {}
 
     try {
@@ -1992,12 +2003,32 @@ async function trackWebTrafficEvent(eventType, meta = {}) {
           tx.update(bucketRef, patch);
         }
       });
+      anyWriteSucceeded = true;
     } catch (_) {}
+
+    if (!anyWriteSucceeded) return false;
+
+    if (pvKey) sessionStorage.setItem(pvKey, '1');
+    if (signKey) sessionStorage.setItem(signKey, '1');
+    if (eventType === 'interaction') lastWebInteractionTs = Date.now();
+    if (needsUniqueSession) sessionStorage.setItem('admxtv_session_started_v1', '1');
+    sessionStorage.setItem('admxtv_session_events_v1', String(prevEvents + 1));
+    if (needsEngaged) sessionStorage.setItem('admxtv_session_engaged_v1', '1');
+    if (needsBucketSession) sessionStorage.setItem('admxtv_active_bucket_v1', bucketInfo.bucketKey);
 
     return true;
   } catch (_) {
     return false;
   }
+}
+
+function trackWebTrafficEvent(eventType, meta = {}) {
+  const next = webTrafficWriteQueue.then(
+    () => runTrackWebTrafficEvent(eventType, meta),
+    () => runTrackWebTrafficEvent(eventType, meta)
+  );
+  webTrafficWriteQueue = next.catch(() => false);
+  return next;
 }
 
 async function syncUserTelemetry(user) {
@@ -2297,7 +2328,6 @@ function switchChannelStatsPresence(ch) {
       });
       activeChannelStatsKey = targetKey;
       activeChannelStatsPlatformField = platformField;
-      trackWebTrafficEvent('stream_play', { channelUrl: ch.url, channelName: cleanName });
     } catch (_) {
       renderViewerStatsUi({ status: 'offline', message: 'Live counters offline' });
     }
@@ -2795,7 +2825,13 @@ async function handleCloudSyncButton(skipConfirm = false) {
       ? window.confirm(`Signed in as ${fbUser.email || 'Google User'}. Sign out of Cloud Sync?`)
       : true);
     if (shouldSignOut) {
+      const signedOutUid = fbUser.uid;
       await fbSdk.authMod.signOut(fbAuth);
+      try {
+        Object.keys(sessionStorage).forEach((k) => {
+          if (k.startsWith(`admxtv_signin_ev_v1_${signedOutUid}`)) sessionStorage.removeItem(k);
+        });
+      } catch (_) {}
       showToast('Signed out of Cloud Sync');
     }
     return;
@@ -2901,6 +2937,7 @@ function toggleFavorite(name) {
   } else {
     showToast(adding ? 'Added to Favorites (sign in to cloud sync)' : 'Removed from Favorites');
   }
+  trackWebTrafficEvent('interaction', { action: adding ? 'favorite_add' : 'favorite_remove' });
 }
 
 function addToContinueWatching(channelOrName) {
@@ -3054,6 +3091,7 @@ function playChannelFromList(ch, idx, recordHistory = true) {
   updateChannelNotifyButtonUi();
   renderLiveGuideNowWatchingBar();
   loadStream(ch.url, isMoviePlaying);
+  trackWebTrafficEvent('stream_play', { channelUrl: ch.url, channelName: ch.name });
   if (recordHistory) addToContinueWatching(ch);
   else renderContinueWatching();
 }
@@ -3575,6 +3613,17 @@ function bindVideoListeners() {
 }
 
 function setupEvents() {
+  const mainAppEl = document.getElementById('mainApp');
+  if (mainAppEl && !mainAppEl.dataset.interactionBound) {
+    mainAppEl.dataset.interactionBound = '1';
+    mainAppEl.addEventListener('click', (e) => {
+      const target = e.target && e.target.closest ? e.target.closest(
+        '.category-nav li, .top-nav-pill, .playlist-card, #aiFindBtn, #headerSettingsBtn, #addPlaylistBtn, #sleepOpenBtn, #liveGuideTabBtn, #liveGuideViewAllBtn, #shareAppLinkBtn, #pollNowBtn, #playerSettingsTriggerBtn'
+      ) : null;
+      if (!target) return;
+      trackWebTrafficEvent('interaction', { action: target.id || target.dataset.category || target.dataset.topCategory || 'web_ui_click' });
+    }, { passive: true });
+  }
   const brandLink = document.getElementById('brandReloadLink');
   if (brandLink) {
     brandLink.onclick = (e) => {
@@ -7277,19 +7326,17 @@ async function init() {
   loadStreamStatusSnapshot();
   loadGlobalAiKnowledge();
   startEpgTicker();
-  if (!window.AndroidADMxTV) {
-    ensureFirebaseInitialized().then((ready) => {
-      if (ready) {
-        trackWebTrafficEvent('page_view');
-        setInterval(() => {
-          if (document.visibilityState !== 'hidden') trackWebTrafficEvent('heartbeat');
-        }, 90000);
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') trackWebTrafficEvent('heartbeat');
-        });
-      }
-    });
-  }
+  ensureFirebaseInitialized().then((ready) => {
+    if (ready) {
+      trackWebTrafficEvent('page_view');
+      setInterval(() => {
+        if (document.visibilityState !== 'hidden') trackWebTrafficEvent('heartbeat');
+      }, 90000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') trackWebTrafficEvent('heartbeat');
+      });
+    }
+  });
   await loadPlaylists();
   renderUpNextQueue();
   startPeriodicStreamPolling();

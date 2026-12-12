@@ -139,8 +139,11 @@
     }
 
     registerPortalServiceWorker();
+    bindPortalInteractionListeners();
     if (activeRoute) {
-      trackTrafficEvent('page_view', { route: activeRoute });
+      flushPendingSignInEvent().finally(() => {
+        trackTrafficEvent('page_view', { route: activeRoute });
+      });
       startSessionHeartbeat();
     }
   }
@@ -481,12 +484,19 @@
     return Number((((sessions - engaged) / sessions) * 100).toFixed(1));
   }
 
+  const PENDING_SIGNIN_KEY = 'admxtv_pending_signin_v1';
+  const SESSION_INTERACTION_TS_KEY = 'admxtv_last_interaction_ts_v1';
+  const INTERACTION_COOLDOWN_MS = 25000;
+  let trafficWriteQueue = Promise.resolve();
+  let interactionListenersBound = false;
+
   async function incrementTrafficDocs(trafficDeltas, bucketDeltas, bucketInfo) {
     const bundle = await getFirestoreBundle();
-    if (!bundle) return null;
+    if (!bundle) return false;
     const { fsMod, db } = bundle;
     const trafficRef = fsMod.doc(db, 'traffic_metrics', 'live');
     const bucketRef = fsMod.doc(db, 'activity_buckets', bucketInfo.bucketKey);
+    let anyWriteSucceeded = false;
 
     if (trafficDeltas && Object.keys(trafficDeltas).length > 0) {
       try {
@@ -512,6 +522,7 @@
             tx.update(trafficRef, patch);
           }
         });
+        anyWriteSucceeded = true;
         setTrafficSyncStatus('connected');
       } catch (err) {
         handleTrafficFirestoreError(err);
@@ -547,15 +558,16 @@
             tx.update(bucketRef, patch);
           }
         });
+        anyWriteSucceeded = true;
         setTrafficSyncStatus('connected');
       } catch (err) {
         handleTrafficFirestoreError(err);
       }
     }
-    return true;
+    return anyWriteSucceeded;
   }
 
-  async function trackTrafficEvent(eventType, opts = {}) {
+  async function runTrackTrafficEvent(eventType, opts = {}) {
     try {
       const bucketInfo = getUtcBucketInfo(new Date());
       const route = opts.route || '';
@@ -564,34 +576,46 @@
         if (sessionStorage.getItem(SESSION_ACTIVE_BUCKET_KEY) === bucketInfo.bucketKey) {
           return false;
         }
-        sessionStorage.setItem(SESSION_ACTIVE_BUCKET_KEY, bucketInfo.bucketKey);
-        await incrementTrafficDocs(null, { activeSessions: 1 }, bucketInfo);
-        return true;
+        const ok = await incrementTrafficDocs(null, { activeSessions: 1 }, bucketInfo);
+        if (ok) {
+          sessionStorage.setItem(SESSION_ACTIVE_BUCKET_KEY, bucketInfo.bucketKey);
+        }
+        return ok;
       }
 
+      let pvKey = '';
       if (eventType === 'page_view') {
-        const pvKey = `admxtv_pv_v1_${route || 'home'}_${bucketInfo.bucketKey}`;
+        pvKey = `admxtv_pv_v1_${route || 'home'}_${bucketInfo.bucketKey}`;
         if (sessionStorage.getItem(pvKey)) return false;
-        sessionStorage.setItem(pvKey, '1');
+      } else if (eventType === 'interaction') {
+        const lastTs = Number(sessionStorage.getItem(SESSION_INTERACTION_TS_KEY) || 0);
+        if (Date.now() - lastTs < INTERACTION_COOLDOWN_MS) {
+          return false;
+        }
+      } else if (eventType === 'sign_in') {
+        const signKey = `admxtv_signin_ev_v1_${opts.uid || 'user'}_${bucketInfo.bucketKey}`;
+        if (!opts.force && sessionStorage.getItem(signKey)) {
+          return false;
+        }
       }
 
       const tDelta = { totalEvents: 1 };
       const bDelta = { totalEvents: 1 };
 
-      if (!sessionStorage.getItem(SESSION_STARTED_KEY)) {
-        sessionStorage.setItem(SESSION_STARTED_KEY, '1');
+      const needsUniqueSession = !sessionStorage.getItem(SESSION_STARTED_KEY);
+      if (needsUniqueSession) {
         tDelta.uniqueSessions = 1;
       }
 
       const prevEvents = Number(sessionStorage.getItem(SESSION_EVENTS_KEY) || 0);
-      sessionStorage.setItem(SESSION_EVENTS_KEY, String(prevEvents + 1));
-      if (prevEvents >= 1 && !sessionStorage.getItem(SESSION_ENGAGED_KEY)) {
-        sessionStorage.setItem(SESSION_ENGAGED_KEY, '1');
+      const needsEngaged = (prevEvents >= 1 || eventType === 'interaction' || eventType === 'download' || eventType === 'sign_in' || eventType === 'stream_play')
+        && !sessionStorage.getItem(SESSION_ENGAGED_KEY);
+      if (needsEngaged) {
         tDelta.engagedSessions = 1;
       }
 
-      if (sessionStorage.getItem(SESSION_ACTIVE_BUCKET_KEY) !== bucketInfo.bucketKey) {
-        sessionStorage.setItem(SESSION_ACTIVE_BUCKET_KEY, bucketInfo.bucketKey);
+      const needsBucketSession = sessionStorage.getItem(SESSION_ACTIVE_BUCKET_KEY) !== bucketInfo.bucketKey;
+      if (needsBucketSession) {
         bDelta.activeSessions = 1;
       }
 
@@ -611,11 +635,85 @@
         bDelta.signIns = 1;
       }
 
-      await incrementTrafficDocs(tDelta, bDelta, bucketInfo);
+      const ok = await incrementTrafficDocs(tDelta, bDelta, bucketInfo);
+      if (!ok) return false;
+
+      if (pvKey) sessionStorage.setItem(pvKey, '1');
+      if (eventType === 'interaction') {
+        sessionStorage.setItem(SESSION_INTERACTION_TS_KEY, String(Date.now()));
+      }
+      if (eventType === 'sign_in') {
+        sessionStorage.setItem(`admxtv_signin_ev_v1_${opts.uid || 'user'}_${bucketInfo.bucketKey}`, '1');
+      }
+      if (needsUniqueSession) sessionStorage.setItem(SESSION_STARTED_KEY, '1');
+      sessionStorage.setItem(SESSION_EVENTS_KEY, String(prevEvents + 1));
+      if (needsEngaged) sessionStorage.setItem(SESSION_ENGAGED_KEY, '1');
+      if (needsBucketSession) sessionStorage.setItem(SESSION_ACTIVE_BUCKET_KEY, bucketInfo.bucketKey);
+
       return true;
     } catch (_) {
       return false;
     }
+  }
+
+  function trackTrafficEvent(eventType, opts = {}) {
+    const next = trafficWriteQueue.then(
+      () => runTrackTrafficEvent(eventType, opts),
+      () => runTrackTrafficEvent(eventType, opts)
+    );
+    trafficWriteQueue = next.catch(() => false);
+    return next;
+  }
+
+  async function flushPendingSignInEvent() {
+    try {
+      const raw = sessionStorage.getItem(PENDING_SIGNIN_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      sessionStorage.removeItem(PENDING_SIGNIN_KEY);
+      if (!parsed || (Date.now() - (Number(parsed.ts) || 0)) > 120000) return false;
+      return await trackTrafficEvent('sign_in', { uid: parsed.uid || 'user', force: true });
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function bindPortalInteractionListeners() {
+    if (interactionListenersBound || typeof document === 'undefined') return;
+    interactionListenersBound = true;
+
+    const interactiveSelector = [
+      '.filter-pill',
+      '.platform-card',
+      '.faq-item summary',
+      '.legal-lang-btn',
+      '.status-map-fs-btn',
+      '#runLiveProbeBtn',
+      '.rt-legend-item',
+      '.status-popup-close',
+      '.portal-nav-link',
+      '.portal-gh-btn',
+      '.portal-tg-btn',
+      '.portal-dl-cta',
+      '.btn',
+      '[data-track-action]',
+    ].join(', ');
+
+    document.addEventListener('click', (e) => {
+      const el = e.target && e.target.closest ? e.target.closest(interactiveSelector) : null;
+      if (!el) return;
+      if (el.classList.contains('dl-trigger') || el.classList.contains('version-dl-trigger')) {
+        return;
+      }
+      const action = el.getAttribute('data-track-action') || el.id || el.textContent.trim().slice(0, 40) || 'portal_click';
+      trackTrafficEvent('interaction', { action });
+    }, { passive: true });
+
+    document.addEventListener('change', (e) => {
+      const el = e.target && e.target.closest ? e.target.closest('.status-select, input[type="search"], input[type="text"]') : null;
+      if (!el) return;
+      trackTrafficEvent('interaction', { action: el.id || 'portal_filter_change' });
+    }, { passive: true });
   }
 
   let heartbeatStarted = false;

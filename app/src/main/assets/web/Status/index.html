@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="../portal.css?v=1.1.40">
+  <link rel="stylesheet" href="../portal.css?v=1.1.41">
 </head>
 <body>
 
@@ -132,11 +132,11 @@
         </div>
 
         <div class="rt-legend-row" id="rtLegendRow">
-          <span class="rt-legend-item"><i class="rt-legend-dot" style="background:#ec4899;color:#ec4899;"></i>Incoming Events</span>
-          <span class="rt-legend-item"><i class="rt-legend-dot" style="background:#22d3ee;color:#22d3ee;"></i>PageView</span>
-          <span class="rt-legend-item"><i class="rt-legend-dot" style="background:#10b981;color:#10b981;"></i>StreamPlay</span>
-          <span class="rt-legend-item"><i class="rt-legend-dot" style="background:#a855f7;color:#a855f7;"></i>Download</span>
-          <span class="rt-legend-item"><i class="rt-legend-dot" style="background:#f59e0b;color:#f59e0b;"></i>Sign-In</span>
+          <button type="button" class="rt-legend-item" data-series-key="totalEvents" aria-pressed="true"><i class="rt-legend-dot" style="background:#ec4899;color:#ec4899;"></i><span>Incoming Events</span></button>
+          <button type="button" class="rt-legend-item" data-series-key="pageViews" aria-pressed="true"><i class="rt-legend-dot" style="background:#22d3ee;color:#22d3ee;"></i><span>PageView</span></button>
+          <button type="button" class="rt-legend-item" data-series-key="streamPlays" aria-pressed="true"><i class="rt-legend-dot" style="background:#10b981;color:#10b981;"></i><span>StreamPlay</span></button>
+          <button type="button" class="rt-legend-item" data-series-key="downloads" aria-pressed="true"><i class="rt-legend-dot" style="background:#a855f7;color:#a855f7;"></i><span>Download</span></button>
+          <button type="button" class="rt-legend-item" data-series-key="signIns" aria-pressed="true"><i class="rt-legend-dot" style="background:#f59e0b;color:#f59e0b;"></i><span>Sign-In</span></button>
         </div>
 
         <div class="rt-chart-wrap" id="rtEventChartWrap">
@@ -398,9 +398,18 @@
             <small>Endpoints Up</small>
             <strong id="hudEndpointsUp">--</strong>
           </div>
-          <div class="status-hud-pill">
-            <small>Avg Latency</small>
-            <strong id="hudAvgLatency">--</strong>
+          <div class="status-hud-pill status-hud-rtt" id="hudRttPill">
+            <div class="status-hud-rtt-info">
+              <div class="status-hud-rtt-head">
+                <small>Node RTT</small>
+                <span class="status-hud-rtt-scope" id="hudRttScope">All Nodes</span>
+              </div>
+              <div class="status-hud-rtt-valrow">
+                <strong id="hudAvgLatency">--</strong>
+                <span class="status-hud-rtt-range" id="hudRttRange">Probing RTT...</span>
+              </div>
+            </div>
+            <svg class="hud-rtt-spark" id="hudRttSpark" viewBox="0 0 96 28" aria-label="Real-time node round-trip latency sparkline"></svg>
           </div>
           <div class="status-hud-pill">
             <small>Live TV Feeds</small>
@@ -467,7 +476,7 @@
 
 <footer id="portalFooter"></footer>
 
-<script src="../portal.js?v=1.1.40"></script>
+<script src="../portal.js?v=1.1.41"></script>
 <script>
   (function initStatusPage() {
     const P = window.ADMxTVPortal;
@@ -502,9 +511,21 @@
     let latestActivityBuckets = [];
     let latestSyncStatus = P.getTrafficSyncStatus ? P.getTrafficSyncStatus() : { state: 'connecting' };
     let browserProbeResults = new Map();
+    const rttHistoryAll = [];
+    const rttHistoryByEndpoint = new Map();
+    const REALTIME_RTT_ENDPOINTS = MONITORED_ENDPOINTS.filter((ep) => ep.id !== 'gh_api');
+    let rttTickerCursor = 0;
+    let lastGhApiProbeMs = 0;
+    let rttTickerTimer = null;
     let activeChartPoints = [];
     let rtHoverPoints = [];
     let rtHoverIndex = -1;
+    const rtHiddenSeries = new Set();
+    let rtTargetMode = '1h';
+    let rtTargetBuckets = [];
+    const rtDisplayValues = new Map();
+    let rtAnimFrameId = 0;
+    const rtCanvasBackingSize = { w: 0, h: 0 };
 
     function esc(str) {
       return String(str == null ? '' : str)
@@ -811,6 +832,104 @@
       return 0;
     }
 
+    function pushRttSample(endpointId, latencyMs) {
+      const val = Number(latencyMs);
+      if (!endpointId || !Number.isFinite(val) || val <= 0) return;
+      const arr = rttHistoryByEndpoint.get(endpointId) || [];
+      arr.push(Math.round(val));
+      if (arr.length > 24) arr.shift();
+      rttHistoryByEndpoint.set(endpointId, arr);
+    }
+
+    function pushAvgRttSample(avgMs) {
+      const val = Number(avgMs);
+      if (!Number.isFinite(val) || val <= 0) return;
+      rttHistoryAll.push(Math.round(val));
+      if (rttHistoryAll.length > 24) rttHistoryAll.shift();
+    }
+
+    function seedInitialRttHistoryFromFeed(feed) {
+      if (rttHistoryAll.length > 0 || !feed || !Array.isArray(feed.history)) return;
+      feed.history.slice(-10).forEach((entry) => {
+        const ms = Number(entry && entry.avgLatencyMs);
+        if (Number.isFinite(ms) && ms > 0) {
+          rttHistoryAll.push(Math.round(ms));
+        }
+      });
+    }
+
+    function renderHudRttSparkline() {
+      const svg = document.getElementById('hudRttSpark');
+      const latEl = document.getElementById('hudAvgLatency');
+      const scopeEl = document.getElementById('hudRttScope');
+      const rangeEl = document.getElementById('hudRttRange');
+      if (!svg) return;
+
+      let activeScopeLabel = `All ${Math.max(1, browserProbeResults.size || MONITORED_ENDPOINTS.length)} Nodes`;
+      let samples = [...rttHistoryAll];
+
+      if (selectedHub && selectedHub.endpointId) {
+        const nodeSamples = rttHistoryByEndpoint.get(selectedHub.endpointId);
+        if (nodeSamples && nodeSamples.length > 0) {
+          samples = [...nodeSamples];
+          activeScopeLabel = selectedHub.badge || selectedHub.name;
+        }
+      }
+
+      if (scopeEl) scopeEl.textContent = activeScopeLabel;
+
+      if (samples.length === 0) {
+        const fallbackAvg = computeAverageProbeLatency();
+        if (latEl) latEl.textContent = fallbackAvg > 0 ? `${fallbackAvg} ms` : '--';
+        if (rangeEl) rangeEl.textContent = 'Probing RTT...';
+        svg.innerHTML = `<line x1="2" y1="16" x2="94" y2="16" stroke="#22d3ee" stroke-opacity="0.35" stroke-width="1.8" stroke-dasharray="3 3" />`;
+        return;
+      }
+
+      const latest = samples[samples.length - 1];
+      const minVal = Math.min(...samples);
+      const maxVal = Math.max(...samples);
+      const strokeColor = latest >= 1500 ? '#ec4899' : latest >= 450 ? '#f59e0b' : '#22d3ee';
+
+      if (latEl) latEl.textContent = `${latest} ms`;
+      if (rangeEl) {
+        rangeEl.textContent = samples.length >= 2
+          ? `${minVal}–${maxVal} ms • live`
+          : 'live probe';
+      }
+
+      const series = samples.length === 1 ? [samples[0], samples[0]] : samples;
+      const span = maxVal - minVal;
+      const pts = series.map((v, idx) => {
+        const x = 3 + (idx / Math.max(1, series.length - 1)) * 88;
+        const y = span === 0 ? 14 : 4 + 19 * (1 - (v - minVal) / span);
+        return { x, y };
+      });
+
+      let lineD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i += 1) {
+        const midX = ((pts[i].x + pts[i + 1].x) / 2).toFixed(1);
+        const midY = ((pts[i].y + pts[i + 1].y) / 2).toFixed(1);
+        lineD += ` Q ${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)}, ${midX} ${midY}`;
+      }
+      const last = pts[pts.length - 1];
+      lineD += ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
+      const areaD = `${lineD} L ${last.x.toFixed(1)} 27 L ${pts[0].x.toFixed(1)} 27 Z`;
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="hudRttFillGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.42" />
+            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.02" />
+          </linearGradient>
+        </defs>
+        <path d="${areaD}" fill="url(#hudRttFillGrad)" />
+        <path d="${lineD}" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        <circle class="hud-rtt-pulse-ring" cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4.6" fill="${strokeColor}" fill-opacity="0.28" />
+        <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="2.4" fill="#ffffff" stroke="${strokeColor}" stroke-width="1.4" />
+      `;
+    }
+
     function renderServiceCards() {
       const grid = document.getElementById('serviceAvailabilityGrid');
       if (!grid) return;
@@ -870,14 +989,10 @@
 
       const knownCount = browserProbeResults.size > 0 ? browserProbeResults.size : ciEndpoints.length;
       const hudUpEl = document.getElementById('hudEndpointsUp');
-      const hudLatEl = document.getElementById('hudAvgLatency');
       if (hudUpEl) {
         hudUpEl.textContent = knownCount > 0 ? `${upCount} / ${MONITORED_ENDPOINTS.length}` : '--';
       }
-      const avgLat = computeAverageProbeLatency();
-      if (hudLatEl) {
-        hudLatEl.textContent = avgLat > 0 ? `${avgLat} ms` : '--';
-      }
+      renderHudRttSparkline();
       renderHealthRings();
     }
 
@@ -1572,11 +1687,13 @@
         popupEl.style.top = `${posY}px`;
       }
       popupEl.classList.add('active');
+      renderHudRttSparkline();
     }
 
     function closeLocationPopup() {
       selectedHub = null;
       if (popupEl) popupEl.classList.remove('active');
+      renderHudRttSparkline();
     }
 
     function findHubAtPoint(px, py) {
@@ -2049,13 +2166,16 @@
       RT_SERIES_DEFS.forEach((def) => {
         totals[def.key] = (Array.isArray(buckets) ? buckets : []).reduce((sum, b) => sum + (Number(b[def.key]) || 0), 0);
       });
-      row.innerHTML = RT_SERIES_DEFS.map((def) => `
-        <span class="rt-legend-item">
-          <i class="rt-legend-dot" style="background:${def.color};color:${def.color};"></i>
-          <span>${esc(def.label)}</span>
-          <span class="rt-legend-count">${formatCompactTrafficNum(totals[def.key])}</span>
-        </span>
-      `).join('');
+      row.innerHTML = RT_SERIES_DEFS.map((def) => {
+        const isMuted = rtHiddenSeries.has(def.key);
+        return `
+          <button type="button" class="rt-legend-item${isMuted ? ' is-muted' : ''}" data-series-key="${def.key}" aria-pressed="${!isMuted}">
+            <i class="rt-legend-dot" style="background:${def.color};color:${def.color};"></i>
+            <span>${esc(def.label)}</span>
+            <span class="rt-legend-count">${formatCompactTrafficNum(totals[def.key])}</span>
+          </button>
+        `;
+      }).join('');
     }
 
     function renderRealtimeVisitorsSpark(buckets) {
@@ -2244,31 +2364,41 @@
     function getVisibleEventSeries() {
       const modeEl = document.getElementById('rtActivitySeriesMode');
       const mode = modeEl ? modeEl.value : 'all';
+      let base = RT_SERIES_DEFS;
       if (mode === 'events') {
-        return RT_SERIES_DEFS.filter((s) => s.key !== 'totalEvents');
+        base = RT_SERIES_DEFS.filter((s) => s.key !== 'totalEvents');
+      } else if (mode === 'streams') {
+        base = RT_SERIES_DEFS.filter((s) => s.key === 'pageViews' || s.key === 'streamPlays');
       }
-      if (mode === 'streams') {
-        return RT_SERIES_DEFS.filter((s) => s.key === 'pageViews' || s.key === 'streamPlays');
-      }
-      return RT_SERIES_DEFS;
+      const unhidden = base.filter((s) => !rtHiddenSeries.has(s.key));
+      return unhidden.length > 0 ? unhidden : base;
     }
 
-    function drawSmoothSpline(ctx, points) {
+    function drawSmoothSpline(ctx, points, minY, maxY) {
       if (!points || points.length === 0) return;
       ctx.moveTo(points[0].x, points[0].y);
       if (points.length === 1) {
         ctx.lineTo(points[0].x, points[0].y);
         return;
       }
-      for (let i = 0; i < points.length - 1; i += 1) {
-        const p0 = points[i];
-        const p1 = points[i + 1];
-        const midX = (p0.x + p1.x) / 2;
-        const midY = (p0.y + p1.y) / 2;
-        ctx.quadraticCurveTo(p0.x, p0.y, midX, midY);
+      if (points.length === 2) {
+        ctx.lineTo(points[1].x, points[1].y);
+        return;
       }
-      const last = points[points.length - 1];
-      ctx.lineTo(last.x, last.y);
+      const loY = typeof minY === 'number' ? minY : -Infinity;
+      const hiY = typeof maxY === 'number' ? maxY : Infinity;
+      const tension = 0.42;
+      for (let i = 0; i < points.length - 1; i += 1) {
+        const p0 = points[Math.max(0, i - 1)];
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const p3 = points[Math.min(points.length - 1, i + 2)];
+        const cp1x = p1.x + ((p2.x - p0.x) / 6) * tension * 2;
+        const cp1y = clamp(p1.y + ((p2.y - p0.y) / 6) * tension * 2, loY, hiY);
+        const cp2x = p2.x - ((p3.x - p1.x) / 6) * tension * 2;
+        const cp2y = clamp(p2.y - ((p3.y - p1.y) / 6) * tension * 2, loY, hiY);
+        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+      }
     }
 
     function formatBucketAxisLabel(iso, mode) {
@@ -2282,31 +2412,54 @@
       return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
     }
 
-    function drawEventActivityChart() {
+    function getBucketSlotId(b, idx) {
+      return (b && (b.bucketKey || b.iso)) ? String(b.bucketKey || b.iso) : `slot_${idx}`;
+    }
+
+    function getCurrentDisplayBuckets(targetBuckets) {
+      const src = Array.isArray(targetBuckets) ? targetBuckets : [];
+      return src.map((b, idx) => {
+        const slotId = getBucketSlotId(b, idx);
+        const disp = rtDisplayValues.get(slotId);
+        if (!disp) return b;
+        return {
+          ...b,
+          totalEvents: disp.totalEvents,
+          pageViews: disp.pageViews,
+          streamPlays: disp.streamPlays,
+          downloads: disp.downloads,
+          signIns: disp.signIns,
+        };
+      });
+    }
+
+    function paintEventActivityChart(tfMode, displayBuckets, rawTargetBuckets) {
       const canvas = document.getElementById('rtEventActivityCanvas');
       const wrap = document.getElementById('rtEventChartWrap');
       const emptyPill = document.getElementById('rtEventEmptyPill');
-      const windowLbl = document.getElementById('rtActivityWindowLabel');
       if (!canvas || !wrap) return;
-
-      const { mode: tfMode, buckets: rawBuckets } = getEffectiveActivitySeries();
-      if (windowLbl) {
-        windowLbl.textContent = tfMode === '24h' ? '(Last 24h)' : '(Past Hour)';
-      }
-
-      renderEventLegendCounts(rawBuckets);
 
       const ctx = canvas.getContext('2d');
       const width = wrap.clientWidth || 620;
       const height = wrap.clientHeight || 248;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetPxW = Math.round(width * dpr);
+      const targetPxH = Math.round(height * dpr);
 
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
+      if (rtCanvasBackingSize.w !== targetPxW || rtCanvasBackingSize.h !== targetPxH) {
+        canvas.width = targetPxW;
+        canvas.height = targetPxH;
+        rtCanvasBackingSize.w = targetPxW;
+        rtCanvasBackingSize.h = targetPxH;
+      }
+
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      const series = rawBuckets.length === 1 ? [rawBuckets[0], rawBuckets[0]] : rawBuckets;
+      const safeDisplay = Array.isArray(displayBuckets) ? displayBuckets : [];
+      const safeRaw = Array.isArray(rawTargetBuckets) ? rawTargetBuckets : safeDisplay;
+      const series = safeDisplay.length === 1 ? [safeDisplay[0], safeDisplay[0]] : safeDisplay;
+      const rawSeries = safeRaw.length === 1 ? [safeRaw[0], safeRaw[0]] : safeRaw;
       const visibleDefs = getVisibleEventSeries();
       rtHoverPoints = [];
       if (rtHoverIndex >= series.length) rtHoverIndex = -1;
@@ -2319,19 +2472,24 @@
         return;
       }
 
-      const maxDataVal = Math.max(
+      const maxTargetVal = Math.max(
+        0,
+        ...rawSeries.flatMap((b) => visibleDefs.map((def) => Number(b[def.key]) || 0))
+      );
+      const maxDisplayVal = Math.max(
         0,
         ...series.flatMap((b) => visibleDefs.map((def) => Number(b[def.key]) || 0))
       );
+      const maxDataVal = Math.max(maxTargetVal, maxDisplayVal);
 
       if (emptyPill) {
-        if (maxDataVal === 0 && latestSyncStatus.state === 'permission_denied') {
+        if (maxTargetVal === 0 && latestSyncStatus.state === 'permission_denied') {
           emptyPill.textContent = 'Firestore rules not deployed yet for live event stream.';
           emptyPill.hidden = false;
-        } else if (maxDataVal === 0 && latestSyncStatus.state === 'config_missing') {
+        } else if (maxTargetVal === 0 && latestSyncStatus.state === 'config_missing') {
           emptyPill.textContent = 'Firebase Web config missing on this host.';
           emptyPill.hidden = false;
-        } else if (maxDataVal === 0) {
+        } else if (maxTargetVal === 0) {
           emptyPill.textContent = 'Listening for live PageView, StreamPlay, Download & Sign-In events...';
           emptyPill.hidden = false;
         } else {
@@ -2341,13 +2499,12 @@
 
       const yAxisMax = maxDataVal <= 5
         ? 5
-        : Math.ceil((maxDataVal * 1.2) / 5) * 5;
+        : Math.ceil((maxDataVal * 1.18) / 5) * 5;
 
       const pad = { top: 18, right: 16, bottom: 28, left: 38 };
       const plotW = Math.max(80, width - pad.left - pad.right);
       const plotH = Math.max(80, height - pad.top - pad.bottom);
 
-      // Horizontal Grid + Exact Integer Left Y-axis Ticks
       ctx.font = '600 10.5px "Plus Jakarta Sans", sans-serif';
       const ticks = 5;
       for (let i = 0; i <= ticks; i += 1) {
@@ -2365,20 +2522,33 @@
         ctx.fillText(formatCompactTrafficNum(tickVal), pad.left - 8, y + 3.5);
       }
 
-      // Compute coordinates per bucket
       const xStep = plotW / Math.max(1, series.length - 1);
       series.forEach((b, idx) => {
         const x = pad.left + xStep * idx;
-        const timeStr = formatBucketAxisLabel(b.iso, tfMode);
+        const rawBucket = rawSeries[idx] || b;
+        const timeStr = formatBucketAxisLabel(rawBucket.iso, tfMode);
         const coords = {};
         visibleDefs.forEach((def) => {
-          const val = Number(b[def.key]) || 0;
-          coords[def.key] = pad.top + plotH - (val / Math.max(1, yAxisMax)) * plotH;
+          const val = Math.max(0, Number(b[def.key]) || 0);
+          coords[def.key] = pad.top + plotH - clamp(val / Math.max(1, yAxisMax), 0, 1) * plotH;
         });
-        rtHoverPoints.push({ x, bucket: b, timeStr, coords });
+        rtHoverPoints.push({ x, bucket: rawBucket, displayBucket: b, timeStr, coords });
       });
 
-      // X-axis labels (evenly spaced timestamps)
+      // Live rightmost bucket vertical guide in Past Hour mode
+      if (tfMode === '1h' && rtHoverPoints.length > 1) {
+        const liveX = rtHoverPoints[rtHoverPoints.length - 1].x;
+        ctx.save();
+        ctx.setLineDash([3, 4]);
+        ctx.strokeStyle = 'rgba(236, 72, 153, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(liveX, pad.top);
+        ctx.lineTo(liveX, pad.top + plotH);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.fillStyle = '#94a3b8';
       ctx.textAlign = 'center';
       const labelStep = tfMode === '24h' ? 4 : Math.max(1, Math.ceil(series.length / 6));
@@ -2389,20 +2559,20 @@
       });
 
       const hasTotalSeries = visibleDefs.some((d) => d.key === 'totalEvents');
-      const pageMatchesTotal = hasTotalSeries && series.every((b) => (Number(b.pageViews) || 0) === (Number(b.totalEvents) || 0));
+      const pageMatchesTotal = hasTotalSeries && rawSeries.every((b) => (Number(b.pageViews) || 0) === (Number(b.totalEvents) || 0));
 
-      // Draw area + neon curves cleanly so overlapping lines stay distinct
       const drawOrder = [...visibleDefs].reverse();
-      drawOrder.forEach((def) => {
+      drawOrder.forEach((def, revIdx) => {
         const pts = rtHoverPoints.map((hp) => ({ x: hp.x, y: hp.coords[def.key] }));
-        if (def.key === 'totalEvents' || visibleDefs.length <= 2) {
+        const isPrimaryArea = def.key === 'totalEvents' || (visibleDefs.length <= 2 && revIdx === drawOrder.length - 1);
+        if (isPrimaryArea) {
           const areaGrad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
           areaGrad.addColorStop(0, def.fillTop);
           areaGrad.addColorStop(1, 'rgba(5, 8, 22, 0.01)');
 
           ctx.save();
           ctx.beginPath();
-          drawSmoothSpline(ctx, pts);
+          drawSmoothSpline(ctx, pts, pad.top, pad.top + plotH);
           ctx.lineTo(pts[pts.length - 1].x, pad.top + plotH);
           ctx.lineTo(pts[0].x, pad.top + plotH);
           ctx.closePath();
@@ -2413,8 +2583,8 @@
 
         ctx.save();
         ctx.beginPath();
-        drawSmoothSpline(ctx, pts);
-        if (def.key === 'pageViews' && pageMatchesTotal && maxDataVal > 0) {
+        drawSmoothSpline(ctx, pts, pad.top, pad.top + plotH);
+        if (def.key === 'pageViews' && pageMatchesTotal && maxTargetVal > 0) {
           ctx.setLineDash([6, 4]);
         }
         ctx.strokeStyle = def.color;
@@ -2424,20 +2594,26 @@
         ctx.stroke();
         ctx.restore();
 
-        // Highlight active non-zero data points with crisp markers
-        rtHoverPoints.forEach((hp) => {
+        rtHoverPoints.forEach((hp, pIdx) => {
           const val = Number(hp.bucket[def.key]) || 0;
           if (val <= 0) return;
           const cy = hp.coords[def.key];
+          const isLatestBucket = tfMode === '1h' && pIdx === rtHoverPoints.length - 1;
           ctx.save();
+          if (isLatestBucket) {
+            ctx.beginPath();
+            ctx.arc(hp.x, cy, 6.2, 0, Math.PI * 2);
+            ctx.fillStyle = `${def.fillTop}`;
+            ctx.fill();
+          }
           ctx.beginPath();
-          ctx.arc(hp.x, cy, 3.2, 0, Math.PI * 2);
+          ctx.arc(hp.x, cy, isLatestBucket ? 3.8 : 3.1, 0, Math.PI * 2);
           ctx.fillStyle = def.color;
           ctx.shadowColor = def.color;
           ctx.shadowBlur = 8;
           ctx.fill();
           ctx.beginPath();
-          ctx.arc(hp.x, cy, 1.3, 0, Math.PI * 2);
+          ctx.arc(hp.x, cy, 1.35, 0, Math.PI * 2);
           ctx.fillStyle = '#ffffff';
           ctx.shadowBlur = 0;
           ctx.fill();
@@ -2445,7 +2621,6 @@
         });
       });
 
-      // Active Hover Crosshair + Glowing Node Dots
       if (rtHoverIndex >= 0 && rtHoverIndex < rtHoverPoints.length) {
         const active = rtHoverPoints[rtHoverIndex];
         ctx.save();
@@ -2475,6 +2650,134 @@
       }
     }
 
+    function updateRtTooltipAt(index) {
+      const tooltip = document.getElementById('rtEventTooltip');
+      const canvas = document.getElementById('rtEventActivityCanvas');
+      if (!tooltip || !canvas || index < 0 || index >= rtHoverPoints.length) return;
+      const rect = canvas.getBoundingClientRect();
+      const target = rtHoverPoints[index];
+      const b = target.bucket;
+      const rowsHtml = RT_SERIES_DEFS.filter((def) => !rtHiddenSeries.has(def.key)).map((def) => `
+        <div class="rt-tip-row">
+          <span class="rt-tip-label"><i class="rt-legend-dot" style="background:${def.color};color:${def.color};"></i>${esc(def.label)}</span>
+          <strong>${P.formatNumber(b[def.key] || 0)}</strong>
+        </div>
+      `).join('');
+
+      tooltip.innerHTML = `
+        <div class="rt-tip-head">
+          <span>Event Pulse (${P.formatNumber(b.activeSessions || 0)} active)</span>
+          <span>@ ${esc(target.timeStr)}</span>
+        </div>
+        ${rowsHtml}
+      `;
+
+      const visibleDefs = getVisibleEventSeries();
+      const anchorY = visibleDefs.length > 0 ? target.coords[visibleDefs[0].key] : 70;
+      const halfW = Math.max(95, (tooltip.offsetWidth || 190) / 2 + 8);
+      const flipBelow = anchorY < 138;
+      tooltip.classList.toggle('flip-below', flipBelow);
+      tooltip.style.left = `${clamp(target.x, halfW, Math.max(halfW, rect.width - halfW))}px`;
+      tooltip.style.top = `${clamp(anchorY, 16, Math.max(40, rect.height - 24))}px`;
+      tooltip.classList.add('visible');
+    }
+
+    function drawEventActivityChart(animate = true) {
+      const windowLbl = document.getElementById('rtActivityWindowLabel');
+      const { mode: tfMode, buckets: rawBuckets } = getEffectiveActivitySeries();
+      rtTargetMode = tfMode;
+      rtTargetBuckets = rawBuckets;
+
+      if (windowLbl) {
+        windowLbl.textContent = tfMode === '24h' ? '(Last 24h)' : '(Past Hour)';
+      }
+
+      renderEventLegendCounts(rawBuckets);
+
+      if (rtAnimFrameId) {
+        cancelAnimationFrame(rtAnimFrameId);
+        rtAnimFrameId = 0;
+      }
+
+      const isReduced = reducedMotionQuery && reducedMotionQuery.matches;
+      const keys = RT_SERIES_DEFS.map((d) => d.key);
+      const shouldSnap = !animate || isReduced || rtDisplayValues.size === 0 || rawBuckets.length === 0;
+
+      if (shouldSnap) {
+        rtDisplayValues.clear();
+        rawBuckets.forEach((b, idx) => {
+          const slotId = getBucketSlotId(b, idx);
+          const entry = {};
+          keys.forEach((k) => { entry[k] = Number(b[k]) || 0; });
+          rtDisplayValues.set(slotId, entry);
+        });
+        paintEventActivityChart(tfMode, getCurrentDisplayBuckets(rawBuckets), rawBuckets);
+        if (rtHoverIndex >= 0 && rtHoverIndex < rtHoverPoints.length) {
+          updateRtTooltipAt(rtHoverIndex);
+        }
+        return;
+      }
+
+      const startSnapshot = new Map();
+      let hasDelta = false;
+      rawBuckets.forEach((b, idx) => {
+        const slotId = getBucketSlotId(b, idx);
+        const prev = rtDisplayValues.get(slotId) || {};
+        const startObj = {};
+        keys.forEach((k) => {
+          const sv = Number(prev[k]) || 0;
+          const tv = Number(b[k]) || 0;
+          startObj[k] = sv;
+          if (Math.abs(sv - tv) > 0.01) hasDelta = true;
+        });
+        startSnapshot.set(slotId, startObj);
+      });
+
+      if (!hasDelta) {
+        paintEventActivityChart(tfMode, getCurrentDisplayBuckets(rawBuckets), rawBuckets);
+        if (rtHoverIndex >= 0 && rtHoverIndex < rtHoverPoints.length) {
+          updateRtTooltipAt(rtHoverIndex);
+        }
+        return;
+      }
+
+      const startMs = performance.now();
+      const durationMs = 340;
+
+      const stepFrame = (nowMs) => {
+        const t = clamp((nowMs - startMs) / durationMs, 0, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        rawBuckets.forEach((b, idx) => {
+          const slotId = getBucketSlotId(b, idx);
+          const sObj = startSnapshot.get(slotId) || {};
+          const interp = {};
+          keys.forEach((k) => {
+            const sv = Number(sObj[k]) || 0;
+            const tv = Number(b[k]) || 0;
+            interp[k] = sv + (tv - sv) * eased;
+          });
+          rtDisplayValues.set(slotId, interp);
+        });
+        paintEventActivityChart(tfMode, getCurrentDisplayBuckets(rawBuckets), rawBuckets);
+        if (rtHoverIndex >= 0 && rtHoverIndex < rtHoverPoints.length) {
+          updateRtTooltipAt(rtHoverIndex);
+        }
+        if (t < 1) {
+          rtAnimFrameId = requestAnimationFrame(stepFrame);
+        } else {
+          rtAnimFrameId = 0;
+          if (rtDisplayValues.size > rawBuckets.length + 12) {
+            const validIds = new Set(rawBuckets.map((b, idx) => getBucketSlotId(b, idx)));
+            Array.from(rtDisplayValues.keys()).forEach((k) => {
+              if (!validIds.has(k)) rtDisplayValues.delete(k);
+            });
+          }
+        }
+      };
+
+      rtAnimFrameId = requestAnimationFrame(stepFrame);
+    }
+
     function bindEventActivityHover() {
       const canvas = document.getElementById('rtEventActivityCanvas');
       const tooltip = document.getElementById('rtEventTooltip');
@@ -2495,60 +2798,66 @@
           }
         });
 
-        rtHoverIndex = closestIdx;
-        drawEventActivityChart();
-
-        const target = rtHoverPoints[closestIdx];
-        const b = target.bucket;
-        const rowsHtml = RT_SERIES_DEFS.map((def) => `
-          <div class="rt-tip-row">
-            <span class="rt-tip-label"><i class="rt-legend-dot" style="background:${def.color};color:${def.color};"></i>${esc(def.label)}</span>
-            <strong>${P.formatNumber(b[def.key] || 0)}</strong>
-          </div>
-        `).join('');
-
-        tooltip.innerHTML = `
-          <div class="rt-tip-head">
-            <span>Event Pulse (${P.formatNumber(b.activeSessions || 0)} active)</span>
-            <span>@ ${esc(target.timeStr)}</span>
-          </div>
-          ${rowsHtml}
-        `;
-
-        const visibleDefs = getVisibleEventSeries();
-        const anchorY = visibleDefs.length > 0 ? target.coords[visibleDefs[0].key] : 70;
-        const halfW = Math.max(95, (tooltip.offsetWidth || 190) / 2 + 8);
-        const flipBelow = anchorY < 138;
-        tooltip.classList.toggle('flip-below', flipBelow);
-        tooltip.style.left = `${clamp(target.x, halfW, Math.max(halfW, rect.width - halfW))}px`;
-        tooltip.style.top = `${clamp(anchorY, 16, Math.max(40, rect.height - 24))}px`;
-        tooltip.classList.add('visible');
+        if (rtHoverIndex !== closestIdx) {
+          rtHoverIndex = closestIdx;
+          paintEventActivityChart(rtTargetMode, getCurrentDisplayBuckets(rtTargetBuckets), rtTargetBuckets);
+        }
+        updateRtTooltipAt(closestIdx);
       }
 
       canvas.addEventListener('mousemove', (e) => handlePointer(e.clientX));
       canvas.addEventListener('touchstart', (e) => {
         if (e.touches && e.touches[0]) handlePointer(e.touches[0].clientX);
       }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches[0]) handlePointer(e.touches[0].clientX);
+      }, { passive: true });
       canvas.addEventListener('mouseleave', () => {
         rtHoverIndex = -1;
         tooltip.classList.remove('visible');
-        drawEventActivityChart();
+        paintEventActivityChart(rtTargetMode, getCurrentDisplayBuckets(rtTargetBuckets), rtTargetBuckets);
       });
     }
 
-    function renderRealtimeTrafficDashboard() {
+    function bindEventLegendToggles() {
+      const row = document.getElementById('rtLegendRow');
+      if (!row || row.dataset.togglesBound) return;
+      row.dataset.togglesBound = '1';
+      row.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('.rt-legend-item[data-series-key]') : null;
+        if (!btn) return;
+        const key = btn.getAttribute('data-series-key');
+        if (!key) return;
+        if (rtHiddenSeries.has(key)) {
+          rtHiddenSeries.delete(key);
+        } else {
+          const currentVisible = getVisibleEventSeries();
+          if (currentVisible.length <= 1 && currentVisible[0] && currentVisible[0].key === key) {
+            P.showPortalToast('At least one event series must remain visible');
+            return;
+          }
+          rtHiddenSeries.add(key);
+        }
+        drawEventActivityChart(true);
+      });
+    }
+
+    function renderRealtimeTrafficDashboard(animateChart = true) {
       renderTopTrafficKpis();
       renderTopPagesCard();
-      drawEventActivityChart();
+      drawEventActivityChart(animateChart);
     }
 
     async function runLiveProbes() {
-      browserProbeResults.clear();
       renderServiceCards();
       await Promise.all(
         MONITORED_ENDPOINTS.map(async (ep) => {
           const result = await P.probeBrowserEndpoint(ep);
+          if (ep.id === 'gh_api') lastGhApiProbeMs = Date.now();
           browserProbeResults.set(ep.id, result);
+          if (result.status !== 'down') {
+            pushRttSample(ep.id, result.latencyMs);
+          }
           renderServiceCards();
           renderUptimeAndIncidents();
           if (selectedHub && selectedHub.endpointId === ep.id) {
@@ -2556,6 +2865,39 @@
           }
         })
       );
+      pushAvgRttSample(computeAverageProbeLatency());
+      renderHudRttSparkline();
+    }
+
+    function startRealtimeRttTicker() {
+      if (rttTickerTimer || REALTIME_RTT_ENDPOINTS.length === 0) return;
+      rttTickerTimer = setInterval(async () => {
+        if (document.visibilityState === 'hidden') return;
+        const ep = REALTIME_RTT_ENDPOINTS[rttTickerCursor % REALTIME_RTT_ENDPOINTS.length];
+        rttTickerCursor += 1;
+        const result = await P.probeBrowserEndpoint(ep);
+        browserProbeResults.set(ep.id, result);
+        if (result.status !== 'down') {
+          pushRttSample(ep.id, result.latencyMs);
+          pushAvgRttSample(computeAverageProbeLatency());
+        }
+        if (Date.now() - lastGhApiProbeMs >= 95000) {
+          lastGhApiProbeMs = Date.now();
+          const ghEp = MONITORED_ENDPOINTS.find((item) => item.id === 'gh_api');
+          if (ghEp) {
+            P.probeBrowserEndpoint(ghEp).then((ghRes) => {
+              browserProbeResults.set('gh_api', ghRes);
+              if (ghRes.status !== 'down') pushRttSample('gh_api', ghRes.latencyMs);
+              renderServiceCards();
+            }).catch(() => {});
+          }
+        }
+        renderServiceCards();
+        renderUptimeAndIncidents();
+        if (selectedHub && selectedHub.endpointId === ep.id) {
+          populateLocationPopup(selectedHub);
+        }
+      }, 5000);
     }
 
     async function refreshAllFeeds(forceGh) {
@@ -2568,6 +2910,7 @@
       ]);
       ghSummary = gh;
       statusFeed = feed;
+      seedInitialRttHistoryFromFeed(feed);
       streamFeed = streams;
       if (fsTraffic) latestTrafficMetrics = fsTraffic;
       if (Array.isArray(fsBuckets) && fsBuckets.length > 0) latestActivityBuckets = fsBuckets;
@@ -2576,18 +2919,22 @@
       renderStreamTelemetry();
       renderServiceCards();
       renderAnalytics();
-      renderRealtimeTrafficDashboard();
+      renderRealtimeTrafficDashboard(true);
       if (selectedHub) populateLocationPopup(selectedHub);
     }
 
     document.getElementById('telemetryRange').addEventListener('change', drawTelemetryChart);
     document.getElementById('rtActivitySeriesMode').addEventListener('change', () => {
       rtHoverIndex = -1;
-      drawEventActivityChart();
+      const tip = document.getElementById('rtEventTooltip');
+      if (tip) tip.classList.remove('visible');
+      drawEventActivityChart(true);
     });
     document.getElementById('rtActivityTimeframe').addEventListener('change', () => {
       rtHoverIndex = -1;
-      drawEventActivityChart();
+      const tip = document.getElementById('rtEventTooltip');
+      if (tip) tip.classList.remove('visible');
+      drawEventActivityChart(true);
     });
     document.getElementById('rtTopPagesMode').addEventListener('change', renderTopPagesCard);
     document.getElementById('globalNetworkView').addEventListener('change', (e) => {
@@ -2612,13 +2959,14 @@
 
     bindChartHover();
     bindEventActivityHover();
+    bindEventLegendToggles();
     initMapStaticLayers();
     resizeGlobalMapCanvas();
     requestAnimationFrame(drawGlobalMapFrame);
 
     window.addEventListener('resize', () => {
       drawTelemetryChart();
-      drawEventActivityChart();
+      drawEventActivityChart(false);
       resizeGlobalMapCanvas();
       if (selectedHub) populateLocationPopup(selectedHub);
     });
@@ -2626,7 +2974,7 @@
     if (typeof ResizeObserver === 'function') {
       const ro = new ResizeObserver(() => {
         drawTelemetryChart();
-        drawEventActivityChart();
+        drawEventActivityChart(false);
         resizeGlobalMapCanvas();
       });
       ro.observe(document.getElementById('telemetryChartWrap'));
@@ -2636,13 +2984,13 @@
     }
 
     refreshAllFeeds(false);
-    runLiveProbes();
+    runLiveProbes().finally(startRealtimeRttTicker);
 
     if (typeof P.subscribeTrafficSyncStatus === 'function') {
       P.subscribeTrafficSyncStatus((status) => {
         latestSyncStatus = status || { state: 'connecting' };
         renderTopTrafficKpis();
-        drawEventActivityChart();
+        drawEventActivityChart(false);
       });
     }
 
@@ -2657,13 +3005,13 @@
 
     P.subscribeTrafficMetrics((traffic) => {
       latestTrafficMetrics = traffic;
-      renderRealtimeTrafficDashboard();
+      renderRealtimeTrafficDashboard(true);
     });
 
     P.subscribeRecentActivityBuckets(12, (buckets) => {
       latestActivityBuckets = buckets;
       renderTopTrafficKpis();
-      drawEventActivityChart();
+      drawEventActivityChart(true);
     });
   })();
 </script>
