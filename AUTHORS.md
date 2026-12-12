@@ -1,8 +1,8 @@
 # ADMxTV Authors & Contributors
 
 - **Primary Author & Core Contributor:** [@ABsUP](https://github.com/ABsUP)
-- **Repository:** [ADMsHUB/IPTV](https://github.com/ADMsHUB/IPTV)
+- **Repository:** [GIRLsAB/LivefyIPTV](https://github.com/GIRLsAB/LivefyIPTV)
 - **Upstream Origin:** [ADMsHUB/IPTV](https://github.com/ADMsHUB/IPTV)
 - **Default Branch:** `AB`
-- **Last Attributed Commit:** `7ed9a58e1e01ff23fea04ae8af55f2bf4c265fe6`
+- **Last Attributed Commit:** `5dce77158195fb3fea55254e56466b99747fd744`
 - **Community Channel:** [💻𝗔𝗕𝘀⚡𝗪𝗘𝗕🛡️](https://t.me/s/ABWEBS)
