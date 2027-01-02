@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-02T14:30:28.325Z",
+  "generatedAt": "2027-01-02T17:09:57.146Z",
   "repo": "ADMsHUB/IPTV",
   "branch": "AB",
   "source": "git",
   "syncedBy": "@ABsUP",
   "latestVersion": "v1.1.07",
   "latestCommit": {
-    "sha": "4078f48f8e28ebdf3e1c176021a74cd21119f0a3",
-    "shortSha": "4078f48",
-    "date": "2027-01-02T20:30:13+06:00",
-    "message": "feat(player): add slide-up suggested channels shelf for web/TG player",
+    "sha": "a0c2b3cb1440f29ac706b18398d7fd04c65dd0af",
+    "shortSha": "a0c2b3c",
+    "date": "2027-01-02T23:09:42+06:00",
+    "message": "feat(portal): add header account button and auth integration",
     "author": "GIRLsAB",
-    "url": "https://github.com/ADMsHUB/IPTV/commit/4078f48f8e28ebdf3e1c176021a74cd21119f0a3"
+    "url": "https://github.com/ADMsHUB/IPTV/commit/a0c2b3cb1440f29ac706b18398d7fd04c65dd0af"
   },
   "stats": {
     "totalMilestones": 14,
@@ -21,14 +21,14 @@
     "planned": 2,
     "avgProgress": 79,
     "totalUpdates": 50,
-    "totalTrackedCommits": 51,
+    "totalTrackedCommits": 53,
     "skippedAutoSync": 138,
     "byCategory": {
-      "feat": 40,
+      "security": 5,
+      "feat": 39,
       "chore": 1,
-      "security": 3,
       "refactor": 2,
-      "fix": 4
+      "fix": 3
     }
   },
   "milestones": [
@@ -248,6 +248,59 @@
     }
   ],
   "recentUpdates": [
+    {
+      "sha": "a0c2b3cb1440f29ac706b18398d7fd04c65dd0af",
+      "shortSha": "a0c2b3c",
+      "author": "GIRLsAB",
+      "date": "2027-01-02T23:09:42+06:00",
+      "message": "feat(portal): add header account button and auth integration",
+      "category": "security",
+      "platforms": [
+        "TG",
+        "Web",
+        "Account",
+        "Android"
+      ],
+      "url": "https://github.com/ADMsHUB/IPTV/commit/a0c2b3cb1440f29ac706b18398d7fd04c65dd0af",
+      "filesCount": 19,
+      "additions": 912,
+      "deletions": 85
+    },
+    {
+      "sha": "0fb69329a0ce1997bf87f2d37b67fad7ee0f8e5c",
+      "shortSha": "0fb6932",
+      "author": "ABsUP",
+      "date": "2027-01-02T16:45:21Z",
+      "message": "feat(auth): enhance user profile avatar loading and styling",
+      "category": "security",
+      "platforms": [
+        "TG",
+        "Web",
+        "Worker"
+      ],
+      "url": "https://github.com/ADMsHUB/IPTV/commit/0fb69329a0ce1997bf87f2d37b67fad7ee0f8e5c",
+      "filesCount": 13,
+      "additions": 370,
+      "deletions": 113
+    },
+    {
+      "sha": "d6f8066ac0000b0d3e96f02996fc2cf85d787a78",
+      "shortSha": "d6f8066",
+      "author": "ABsUP",
+      "date": "2027-01-02T16:16:38Z",
+      "message": "feat(ui): migrate profile tab to header and update account UI",
+      "category": "feat",
+      "platforms": [
+        "TG",
+        "Web",
+        "Account",
+        "Worker"
+      ],
+      "url": "https://github.com/ADMsHUB/IPTV/commit/d6f8066ac0000b0d3e96f02996fc2cf85d787a78",
+      "filesCount": 14,
+      "additions": 407,
+      "deletions": 86
+    },
     {
       "sha": "4078f48f8e28ebdf3e1c176021a74cd21119f0a3",
       "shortSha": "4078f48",
@@ -1038,57 +1091,6 @@
       "filesCount": 11,
       "additions": 40,
       "deletions": 101
-    },
-    {
-      "sha": "7e99045172bdea747a68ae666ea20bf41086ef6a",
-      "shortSha": "7e99045",
-      "author": "GIRLsAB",
-      "date": "2026-12-26T00:00:00+06:00",
-      "message": "fix(ui): improve home dashboard visibility and class handling",
-      "category": "fix",
-      "platforms": [
-        "TG",
-        "Web",
-        "Worker"
-      ],
-      "url": "https://github.com/ADMsHUB/IPTV/commit/7e99045172bdea747a68ae666ea20bf41086ef6a",
-      "filesCount": 9,
-      "additions": 29,
-      "deletions": 14
-    },
-    {
-      "sha": "22ddea66771bfcb38ca2458116dc3c76de5c3b54",
-      "shortSha": "22ddea6",
-      "author": "ABsUP",
-      "date": "2026-12-25T17:49:14Z",
-      "message": "feat(web): integrate reference home dashboard into web and telegram apps",
-      "category": "feat",
-      "platforms": [
-        "TG",
-        "Web",
-        "Worker"
-      ],
-      "url": "https://github.com/ADMsHUB/IPTV/commit/22ddea66771bfcb38ca2458116dc3c76de5c3b54",
-      "filesCount": 14,
-      "additions": 3047,
-      "deletions": 4
-    },
-    {
-      "sha": "e7a915291d20f4d464d02942f68c1b838cfb9e59",
-      "shortSha": "e7a9152",
-      "author": "GIRLsAB",
-      "date": "2026-12-25T22:26:25+06:00",
-      "message": "feat(web): update channel categories and add minimal player setting",
-      "category": "feat",
-      "platforms": [
-        "TG",
-        "Web",
-        "Worker"
-      ],
-      "url": "https://github.com/ADMsHUB/IPTV/commit/e7a915291d20f4d464d02942f68c1b838cfb9e59",
-      "filesCount": 11,
-      "additions": 2257,
-      "deletions": 108
     }
   ]
 }
