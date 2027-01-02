@@ -1,16 +1,208 @@
 {
-  "generatedAt": "2027-01-02T16:17:04.323Z",
+  "generatedAt": "2027-01-02T16:45:47.977Z",
   "repo": "ADMsHUB/IPTV",
   "branch": "AB",
   "syncedBy": "@ABsUP",
   "commits": [
     {
-      "sha": "c6fbc42a4a0734f798e83ce44f5e678b2c0a57de",
-      "shortSha": "c6fbc42",
+      "sha": "beb6e940b1d95702976749192760b6b6ffda28d3",
+      "shortSha": "beb6e94",
       "author": "GIRLsAB",
+      "date": "2027-01-02T22:45:04+06:00",
+      "message": "feat(auth): enhance user profile avatar loading and styling",
+      "url": "https://github.com/ADMsHUB/IPTV/commit/beb6e940b1d95702976749192760b6b6ffda28d3",
+      "filesCount": 13,
+      "totalAdditions": 370,
+      "totalDeletions": 113,
+      "files": [
+        {
+          "path": "app/src/main/assets/web/TG/app.js",
+          "status": "modified",
+          "additions": 5,
+          "deletions": 1,
+          "patch": "@@ -560,4 +560,5 @@\n       img.src = safePhoto;\n       img.alt = String(name || 'User');\n+      img.referrerPolicy = 'no-referrer';\n       img.onerror = () => { el.textContent = letter; };\n       el.appendChild(img);\n@@ -3137,4 +3138,7 @@\n \n     const activeTgInfo = getActiveTelegramUser();\n+    const providerPhoto = Array.isArray(user.providerData)\n+      ? (user.providerData.map((p) => p && p.photoURL).find(Boolean) || '')\n+      : '';\n     showVerifiedUser({\n       uid: user.uid,\n@@ -3143,5 +3147,5 @@\n       firstName: user.displayName || (tgUserMeta && tgUserMeta.firstName) || (activeTgInfo && activeTgInfo.first_name) || user.email || 'Member',\n       lastName: (tgUserMeta && tgUserMeta.lastName) || (activeTgInfo && activeTgInfo.last_name) || '',\n-      photoUrl: user.photoURL || (tgUserMeta && tgUserMeta.photoUrl) || (activeTgInfo && activeTgInfo.photo_url) || '',\n+      photoUrl: user.photoURL || providerPhoto || (tgUserMeta && tgUserMeta.photoUrl) || (activeTgInfo && activeTgInfo.photo_url) || '',\n     }, 'SYNCED');\n \n"
+        },
+        {
+          "path": "app/src/main/assets/web/TG/index.html",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 2,
+          "patch": "@@ -16,5 +16,5 @@\n   <script src=\"https://telegram.org/js/telegram-web-app.js\" defer></script>\n   <script src=\"https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js\" defer></script>\n-  <link rel=\"stylesheet\" href=\"./styles.css?v=2.3.0\">\n+  <link rel=\"stylesheet\" href=\"./styles.css?v=2.4.0\">\n   <link rel=\"stylesheet\" href=\"../home-dashboard.css?v=1.1.0\">\n   <link rel=\"stylesheet\" href=\"../referral-ui.css?v=1.0.0\">\n@@ -1011,5 +1011,5 @@\n   <script src=\"../referral-ui.js?v=1.0.0\" defer></script>\n   <script src=\"./live-chat.js?v=1.0.0\" defer></script>\n-  <script src=\"./app.js?v=2.3.0\" defer></script>\n+  <script src=\"./app.js?v=2.4.0\" defer></script>\n   <script src=\"../runtime-config.js?v=1.0.0\" defer></script>\n </body>\n"
+        },
+        {
+          "path": "app/src/main/assets/web/TG/styles.css",
+          "status": "modified",
+          "additions": 48,
+          "deletions": 9,
+          "patch": "@@ -1693,14 +1693,31 @@ body.tg-web-unified {\n \n .header-btn.cloud-btn.synced {\n-  color: #d1fae5;\n-  border-color: rgba(22, 199, 132, 0.52);\n-  background: rgba(22, 199, 132, 0.14);\n+  width: 38px;\n+  height: 38px;\n+  min-width: 38px;\n+  padding: 2px;\n+  border-radius: 50%;\n+  justify-content: center;\n+  gap: 0;\n+  color: #fff;\n+  border: 2px solid rgba(34, 211, 238, 0.72);\n+  background: rgba(15, 23, 48, 0.92);\n+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.24);\n }\n \n-.header-btn.cloud-btn.active-profile-tab {\n+.header-btn.cloud-btn.synced:hover {\n+  border-color: var(--cyan);\n+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.28), 0 0 16px rgba(34, 211, 238, 0.36);\n+}\n+\n+.header-btn.cloud-btn.synced #headerAccountLabel {\n+  display: none;\n+}\n+\n+.header-btn.cloud-btn.synced.active-profile-tab {\n   color: #fff;\n-  background: linear-gradient(135deg, #078cff, #6631ff);\n-  border-color: rgba(56, 214, 255, 0.72);\n-  box-shadow: 0 0 20px rgba(22, 123, 255, 0.45);\n+  background: linear-gradient(135deg, rgba(7, 140, 255, 0.42), rgba(102, 49, 255, 0.42));\n+  border-color: var(--cyan);\n+  box-shadow: 0 0 0 3px rgba(7, 140, 255, 0.45), 0 0 20px rgba(56, 214, 255, 0.55);\n }\n \n@@ -1718,4 +1735,10 @@ body.tg-web-unified {\n }\n \n... [49 more lines]"
+        },
+        {
+          "path": "app/src/main/assets/web/WEB/index.html",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 2,
+          "patch": "@@ -23,5 +23,5 @@\n   <link href=\"https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap\" rel=\"stylesheet\">\n   <link href=\"https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css\" rel=\"stylesheet\">\n-  <link rel=\"stylesheet\" href=\"../styles.css?v=1.1.53\">\n+  <link rel=\"stylesheet\" href=\"../styles.css?v=1.1.54\">\n   <link rel=\"stylesheet\" href=\"../home-dashboard.css?v=1.1.0\">\n   <link rel=\"stylesheet\" href=\"../referral-ui.css?v=1.0.0\">\n@@ -1288,5 +1288,5 @@\n <script src=\"../home-dashboard.js?v=1.1.0\"></script>\n <script src=\"../referral-ui.js?v=1.0.0\"></script>\n-<script src=\"../app.js?v=1.1.57\"></script>\n+<script src=\"../app.js?v=1.1.58\"></script>\n <script src=\"../streak-client.js?v=1.0.2\"></script>\n <script src=\"../runtime-config.js?v=1.0.0\" defer></script>\n"
+        },
+        {
+          "path": "app/src/main/assets/web/app.js",
+          "status": "modified",
+          "additions": 77,
+          "deletions": 33,
+          "patch": "@@ -1657,4 +1657,64 @@ async function computeFavoriteDocId(channelName) {\n }\n \n+function getWebUserAvatarMeta(user) {\n+  if (!user) return { photoUrl: '', initial: '' };\n+  const candidates = [\n+    user.photoURL,\n+    ...(Array.isArray(user.providerData) ? user.providerData.map((p) => p && p.photoURL) : []),\n+  ];\n+  const photoUrl = candidates\n+    .map((v) => String(v || '').trim())\n+    .find((v) => /^https?:\\/\\//i.test(v) || /^data:image\\//i.test(v)) || '';\n+  const displaySeed = String(user.displayName || user.email || user.uid || 'M').trim();\n+  const initial = displaySeed.charAt(0).toUpperCase() || 'M';\n+  return { photoUrl, initial };\n+}\n+\n+function renderWebHeaderAvatar(avatarDot, user, accountLabel) {\n+  if (!avatarDot) return;\n+  const isSignedIn = Boolean(user);\n+  const { photoUrl, initial } = getWebUserAvatarMeta(user);\n+  const existingImg = avatarDot.querySelector('img');\n+  const existingInitial = avatarDot.querySelector('.cloud-avatar-initial');\n+  const existingIco = avatarDot.querySelector('i.fa-user');\n+\n+  const showInitialFallback = () => {\n+    if (existingIco) existingIco.remove();\n+    const curImg = avatarDot.querySelector('img');\n+    if (curImg) curImg.remove();\n+    let span = avatarDot.querySelector('.cloud-avatar-initial');\n+    if (!span) {\n+      span = document.createElement('span');\n+      span.className = 'cloud-avatar-initial';\n+      avatarDot.prepend(span);\n+    }\n+    span.textContent = initial || 'M';\n+  };\n+\n+  if (isSignedIn && photoUrl) {\n+    if (existingIco) existingIco.remove();\n+    if (existingInitial) existingInitial.remove();\n+    if (!existingImg || existingImg.getAttribute('src') !== photoUrl) {\n... [101 more lines]"
+        },
+        {
+          "path": "app/src/main/assets/web/styles.css",
+          "status": "modified",
+          "additions": 49,
+          "deletions": 9,
+          "patch": "@@ -303,13 +303,28 @@ html, body {\n }\n .header-btn.cloud-btn.synced {\n-  color: #d1fae5;\n-  border-color: rgba(22, 199, 132, 0.52);\n-  background: rgba(22, 199, 132, 0.14);\n+  width: 38px;\n+  height: 38px;\n+  min-width: 38px;\n+  padding: 2px;\n+  border-radius: 50%;\n+  justify-content: center;\n+  gap: 0;\n+  color: #fff;\n+  border: 2px solid rgba(34, 211, 238, 0.72);\n+  background: rgba(15, 23, 48, 0.92);\n+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.24);\n }\n-.header-btn.cloud-btn.active-profile-tab {\n+.header-btn.cloud-btn.synced:hover {\n+  border-color: var(--cyan);\n+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.28), 0 0 16px rgba(34, 211, 238, 0.36);\n+}\n+.header-btn.cloud-btn.synced #cloudSyncLabel {\n+  display: none;\n+}\n+.header-btn.cloud-btn.synced.active-profile-tab {\n   color: #fff;\n-  background: linear-gradient(135deg, #078cff, #6631ff);\n-  border-color: rgba(56, 214, 255, 0.72);\n-  box-shadow: 0 0 20px rgba(22, 123, 255, 0.45);\n+  background: linear-gradient(135deg, rgba(7, 140, 255, 0.42), rgba(102, 49, 255, 0.42));\n+  border-color: var(--cyan);\n+  box-shadow: 0 0 0 3px rgba(7, 140, 255, 0.45), 0 0 20px rgba(56, 214, 255, 0.55);\n }\n .cloud-avatar-dot {\n@@ -325,4 +340,23 @@ html, body {\n   flex-shrink: 0;\n }\n+.header-btn.cloud-btn.synced .cloud-avatar-dot {\n+  width: 100%;\n+  height: 100%;\n... [39 more lines]"
+        },
+        {
+          "path": "public/TG/app.js",
+          "status": "modified",
+          "additions": 5,
+          "deletions": 1,
+          "patch": "@@ -560,4 +560,5 @@\n       img.src = safePhoto;\n       img.alt = String(name || 'User');\n+      img.referrerPolicy = 'no-referrer';\n       img.onerror = () => { el.textContent = letter; };\n       el.appendChild(img);\n@@ -3137,4 +3138,7 @@\n \n     const activeTgInfo = getActiveTelegramUser();\n+    const providerPhoto = Array.isArray(user.providerData)\n+      ? (user.providerData.map((p) => p && p.photoURL).find(Boolean) || '')\n+      : '';\n     showVerifiedUser({\n       uid: user.uid,\n@@ -3143,5 +3147,5 @@\n       firstName: user.displayName || (tgUserMeta && tgUserMeta.firstName) || (activeTgInfo && activeTgInfo.first_name) || user.email || 'Member',\n       lastName: (tgUserMeta && tgUserMeta.lastName) || (activeTgInfo && activeTgInfo.last_name) || '',\n-      photoUrl: user.photoURL || (tgUserMeta && tgUserMeta.photoUrl) || (activeTgInfo && activeTgInfo.photo_url) || '',\n+      photoUrl: user.photoURL || providerPhoto || (tgUserMeta && tgUserMeta.photoUrl) || (activeTgInfo && activeTgInfo.photo_url) || '',\n     }, 'SYNCED');\n \n"
+        },
+        {
+          "path": "public/TG/index.html",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 2,
+          "patch": "@@ -16,5 +16,5 @@\n   <script src=\"https://telegram.org/js/telegram-web-app.js\" defer></script>\n   <script src=\"https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js\" defer></script>\n-  <link rel=\"stylesheet\" href=\"./styles.css?v=2.3.0\">\n+  <link rel=\"stylesheet\" href=\"./styles.css?v=2.4.0\">\n   <link rel=\"stylesheet\" href=\"../home-dashboard.css?v=1.1.0\">\n   <link rel=\"stylesheet\" href=\"../referral-ui.css?v=1.0.0\">\n@@ -1011,5 +1011,5 @@\n   <script src=\"../referral-ui.js?v=1.0.0\" defer></script>\n   <script src=\"./live-chat.js?v=1.0.0\" defer></script>\n-  <script src=\"./app.js?v=2.3.0\" defer></script>\n+  <script src=\"./app.js?v=2.4.0\" defer></script>\n   <script src=\"../runtime-config.js?v=1.0.0\" defer></script>\n </body>\n"
+        },
+        {
+          "path": "public/TG/styles.css",
+          "status": "modified",
+          "additions": 48,
+          "deletions": 9,
+          "patch": "@@ -1693,14 +1693,31 @@ body.tg-web-unified {\n \n .header-btn.cloud-btn.synced {\n-  color: #d1fae5;\n-  border-color: rgba(22, 199, 132, 0.52);\n-  background: rgba(22, 199, 132, 0.14);\n+  width: 38px;\n+  height: 38px;\n+  min-width: 38px;\n+  padding: 2px;\n+  border-radius: 50%;\n+  justify-content: center;\n+  gap: 0;\n+  color: #fff;\n+  border: 2px solid rgba(34, 211, 238, 0.72);\n+  background: rgba(15, 23, 48, 0.92);\n+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.24);\n }\n \n-.header-btn.cloud-btn.active-profile-tab {\n+.header-btn.cloud-btn.synced:hover {\n+  border-color: var(--cyan);\n+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.28), 0 0 16px rgba(34, 211, 238, 0.36);\n+}\n+\n+.header-btn.cloud-btn.synced #headerAccountLabel {\n+  display: none;\n+}\n+\n+.header-btn.cloud-btn.synced.active-profile-tab {\n   color: #fff;\n-  background: linear-gradient(135deg, #078cff, #6631ff);\n-  border-color: rgba(56, 214, 255, 0.72);\n-  box-shadow: 0 0 20px rgba(22, 123, 255, 0.45);\n+  background: linear-gradient(135deg, rgba(7, 140, 255, 0.42), rgba(102, 49, 255, 0.42));\n+  border-color: var(--cyan);\n+  box-shadow: 0 0 0 3px rgba(7, 140, 255, 0.45), 0 0 20px rgba(56, 214, 255, 0.55);\n }\n \n@@ -1718,4 +1735,10 @@ body.tg-web-unified {\n }\n \n... [49 more lines]"
+        },
+        {
+          "path": "public/WEB/index.html",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 2,
+          "patch": "@@ -23,5 +23,5 @@\n   <link href=\"https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap\" rel=\"stylesheet\">\n   <link href=\"https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css\" rel=\"stylesheet\">\n-  <link rel=\"stylesheet\" href=\"../styles.css?v=1.1.53\">\n+  <link rel=\"stylesheet\" href=\"../styles.css?v=1.1.54\">\n   <link rel=\"stylesheet\" href=\"../home-dashboard.css?v=1.1.0\">\n   <link rel=\"stylesheet\" href=\"../referral-ui.css?v=1.0.0\">\n@@ -1288,5 +1288,5 @@\n <script src=\"../home-dashboard.js?v=1.1.0\"></script>\n <script src=\"../referral-ui.js?v=1.0.0\"></script>\n-<script src=\"../app.js?v=1.1.57\"></script>\n+<script src=\"../app.js?v=1.1.58\"></script>\n <script src=\"../streak-client.js?v=1.0.2\"></script>\n <script src=\"../runtime-config.js?v=1.0.0\" defer></script>\n"
+        },
+        {
+          "path": "public/app.js",
+          "status": "modified",
+          "additions": 77,
+          "deletions": 33,
+          "patch": "@@ -1657,4 +1657,64 @@ async function computeFavoriteDocId(channelName) {\n }\n \n+function getWebUserAvatarMeta(user) {\n+  if (!user) return { photoUrl: '', initial: '' };\n+  const candidates = [\n+    user.photoURL,\n+    ...(Array.isArray(user.providerData) ? user.providerData.map((p) => p && p.photoURL) : []),\n+  ];\n+  const photoUrl = candidates\n+    .map((v) => String(v || '').trim())\n+    .find((v) => /^https?:\\/\\//i.test(v) || /^data:image\\//i.test(v)) || '';\n+  const displaySeed = String(user.displayName || user.email || user.uid || 'M').trim();\n+  const initial = displaySeed.charAt(0).toUpperCase() || 'M';\n+  return { photoUrl, initial };\n+}\n+\n+function renderWebHeaderAvatar(avatarDot, user, accountLabel) {\n+  if (!avatarDot) return;\n+  const isSignedIn = Boolean(user);\n+  const { photoUrl, initial } = getWebUserAvatarMeta(user);\n+  const existingImg = avatarDot.querySelector('img');\n+  const existingInitial = avatarDot.querySelector('.cloud-avatar-initial');\n+  const existingIco = avatarDot.querySelector('i.fa-user');\n+\n+  const showInitialFallback = () => {\n+    if (existingIco) existingIco.remove();\n+    const curImg = avatarDot.querySelector('img');\n+    if (curImg) curImg.remove();\n+    let span = avatarDot.querySelector('.cloud-avatar-initial');\n+    if (!span) {\n+      span = document.createElement('span');\n+      span.className = 'cloud-avatar-initial';\n+      avatarDot.prepend(span);\n+    }\n+    span.textContent = initial || 'M';\n+  };\n+\n+  if (isSignedIn && photoUrl) {\n+    if (existingIco) existingIco.remove();\n+    if (existingInitial) existingInitial.remove();\n+    if (!existingImg || existingImg.getAttribute('src') !== photoUrl) {\n... [101 more lines]"
+        },
+        {
+          "path": "public/styles.css",
+          "status": "modified",
+          "additions": 49,
+          "deletions": 9,
+          "patch": "@@ -303,13 +303,28 @@ html, body {\n }\n .header-btn.cloud-btn.synced {\n-  color: #d1fae5;\n-  border-color: rgba(22, 199, 132, 0.52);\n-  background: rgba(22, 199, 132, 0.14);\n+  width: 38px;\n+  height: 38px;\n+  min-width: 38px;\n+  padding: 2px;\n+  border-radius: 50%;\n+  justify-content: center;\n+  gap: 0;\n+  color: #fff;\n+  border: 2px solid rgba(34, 211, 238, 0.72);\n+  background: rgba(15, 23, 48, 0.92);\n+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.24);\n }\n-.header-btn.cloud-btn.active-profile-tab {\n+.header-btn.cloud-btn.synced:hover {\n+  border-color: var(--cyan);\n+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.28), 0 0 16px rgba(34, 211, 238, 0.36);\n+}\n+.header-btn.cloud-btn.synced #cloudSyncLabel {\n+  display: none;\n+}\n+.header-btn.cloud-btn.synced.active-profile-tab {\n   color: #fff;\n-  background: linear-gradient(135deg, #078cff, #6631ff);\n-  border-color: rgba(56, 214, 255, 0.72);\n-  box-shadow: 0 0 20px rgba(22, 123, 255, 0.45);\n+  background: linear-gradient(135deg, rgba(7, 140, 255, 0.42), rgba(102, 49, 255, 0.42));\n+  border-color: var(--cyan);\n+  box-shadow: 0 0 0 3px rgba(7, 140, 255, 0.45), 0 0 20px rgba(56, 214, 255, 0.55);\n }\n .cloud-avatar-dot {\n@@ -325,4 +340,23 @@ html, body {\n   flex-shrink: 0;\n }\n+.header-btn.cloud-btn.synced .cloud-avatar-dot {\n+  width: 100%;\n+  height: 100%;\n... [39 more lines]"
+        },
+        {
+          "path": "workers/homepage-worker/worker.test.mjs",
+          "status": "modified",
+          "additions": 4,
+          "deletions": 1,
+          "patch": "@@ -310,6 +310,9 @@ test('/TG/ Telegram Mini App uses @ABsUP design with live TV, streak, auth, zero\n   assert.ok(webHtml.includes('id=\"webBottomNav\"'), 'WEB/index.html must include floating bottom nav');\n   assert.equal(webHtml.includes('data-web-tab=\"profile\"'), false, 'WEB/index.html bottom nav must omit Profile tab');\n-  assert.equal(tgHtml.includes('data-page=\"profile\">'), false, 'TG/index.html bottom nav must omit Profile tab');\n+  assert.equal(tgHtml.includes('class=\"nav\" data-page=\"profile\"'), false, 'TG/index.html bottom nav must omit Profile tab');\n   assert.ok(webJs.includes(\"headerLabel.textContent = isSignedIn ? 'Profile' : 'Login'\"), 'app.js must show Login when logged out and Profile when logged in');\n+  assert.ok(webCss.includes('.header-btn.cloud-btn.synced #cloudSyncLabel') && webCss.includes('display: none;'), 'styles.css must hide Profile label so logged-in user photo shows at top-right');\n+  assert.ok(tgCss.includes('.header-btn.cloud-btn.synced #headerAccountLabel') && tgCss.includes('border-radius: 50%;'), 'TG/styles.css must transform signed-in header button into circular user photo button');\n+  assert.ok(webJs.includes('renderWebHeaderAvatar'), 'app.js must render circular user photo/initial in header avatar');\n   assert.equal(webHtml.includes('class=\"top-nav-pills\"'), false, 'WEB/index.html must use bottom tabs only (no top-nav-pills)');\n   assert.ok(webHtml.includes('id=\"minimalPlayerToggle\"'), 'WEB/index.html Settings must include Minimal Player Mode toggle');\n"
+        }
+      ]
+    },
+    {
+      "sha": "1c4d32b9d8b3721b410a5873776b9d2710f718f4",
+      "shortSha": "1c4d32b",
+      "author": "ABsUP",
+      "date": "2027-01-02T16:17:21Z",
+      "message": "chore(stream-status): update live/offline/maintenance channel badges",
+      "url": "https://github.com/ADMsHUB/IPTV/commit/1c4d32b9d8b3721b410a5873776b9d2710f718f4",
+      "filesCount": 2,
+      "totalAdditions": 1726,
+      "totalDeletions": 1726,
+      "files": [
+        {
+          "path": "app/src/main/assets/web/data/stream-status.json",
+          "status": "modified",
+          "additions": 863,
+          "deletions": 863,
+          "patch": "@@ -1,88 +1,94 @@\n {\n-  \"generatedAt\": \"2027-01-02T14:30:52.169Z\",\n+  \"generatedAt\": \"2027-01-02T16:17:14.896Z\",\n   \"summary\": {\n     \"total\": 420,\n-    \"live\": 205,\n-    \"offline\": 195,\n-    \"maintenance\": 20\n+    \"live\": 214,\n+    \"offline\": 193,\n+    \"maintenance\": 13\n   },\n   \"channels\": {\n-    \"https://tencent-cdn.tapmad.com/v1/01a1456f124d15fc600b1e3e9683d7/01a145990eba15fc60e91e1786b054/main.m3u8\": {\n+    \"https://t-prod-bd.tapmad.com/v1/01a145b15ce115fc600b1e3e9683db/01a145b24db11ea557841e1612cf4c/main.m3u8\": {\n       \"status\": \"live\",\n       \"code\": 403,\n-      \"latencyMs\": 542,\n-      \"checkedAt\": \"2027-01-02T14:30:30.952Z\"\n+      \"latencyMs\": 227,\n+      \"checkedAt\": \"2027-01-02T16:16:55.896Z\"\n+    },\n+    \"https://tencent-cdn.tapmad.com/v1/01a145abfb3a1ea540a81c2b41b751/01a145ae0ac115fc600b1e3e9683da/main.m3u8\": {\n+      \"status\": \"live\",\n+      \"code\": 403,\n+      \"latencyMs\": 491,\n+      \"checkedAt\": \"2027-01-02T16:16:55.962Z\"\n     },\n     \"https://playztv.pages.dev/promo/master.m3u8\": {\n       \"status\": \"live\",\n       \"code\": 200,\n-      \"latencyMs\": 80,\n-      \"checkedAt\": \"2027-01-02T14:30:30.125Z\"\n+      \"latencyMs\": 353,\n+      \"checkedAt\": \"2027-01-02T16:16:55.435Z\"\n     },\n     \"https://sonyeventsglobal.akamaized.net/hls/live/2120300/Tennis_U0101/ENG/std_lrh-800300010.m3u8?hdnea=exp=1798942831~acl=/*~id=54308475112846444749969624744852~hmac=0b5e5fc31d7ebd62680fbff423d72828076ca2217bafd667b03280d84d2d859c\": {\n       \"status\": \"live\",\n       \"code\": 403,\n-      \"latencyMs\": 651,\n-      \"checkedAt\": \"2027-01-02T14:30:30.955Z\"\n... [3353 more lines]"
+        },
+        {
+          "path": "public/data/stream-status.json",
+          "status": "modified",
+          "additions": 863,
+          "deletions": 863,
+          "patch": "@@ -1,88 +1,94 @@\n {\n-  \"generatedAt\": \"2027-01-02T14:30:52.169Z\",\n+  \"generatedAt\": \"2027-01-02T16:17:14.896Z\",\n   \"summary\": {\n     \"total\": 420,\n-    \"live\": 205,\n-    \"offline\": 195,\n-    \"maintenance\": 20\n+    \"live\": 214,\n+    \"offline\": 193,\n+    \"maintenance\": 13\n   },\n   \"channels\": {\n-    \"https://tencent-cdn.tapmad.com/v1/01a1456f124d15fc600b1e3e9683d7/01a145990eba15fc60e91e1786b054/main.m3u8\": {\n+    \"https://t-prod-bd.tapmad.com/v1/01a145b15ce115fc600b1e3e9683db/01a145b24db11ea557841e1612cf4c/main.m3u8\": {\n       \"status\": \"live\",\n       \"code\": 403,\n-      \"latencyMs\": 542,\n-      \"checkedAt\": \"2027-01-02T14:30:30.952Z\"\n+      \"latencyMs\": 227,\n+      \"checkedAt\": \"2027-01-02T16:16:55.896Z\"\n+    },\n+    \"https://tencent-cdn.tapmad.com/v1/01a145abfb3a1ea540a81c2b41b751/01a145ae0ac115fc600b1e3e9683da/main.m3u8\": {\n+      \"status\": \"live\",\n+      \"code\": 403,\n+      \"latencyMs\": 491,\n+      \"checkedAt\": \"2027-01-02T16:16:55.962Z\"\n     },\n     \"https://playztv.pages.dev/promo/master.m3u8\": {\n       \"status\": \"live\",\n       \"code\": 200,\n-      \"latencyMs\": 80,\n-      \"checkedAt\": \"2027-01-02T14:30:30.125Z\"\n+      \"latencyMs\": 353,\n+      \"checkedAt\": \"2027-01-02T16:16:55.435Z\"\n     },\n     \"https://sonyeventsglobal.akamaized.net/hls/live/2120300/Tennis_U0101/ENG/std_lrh-800300010.m3u8?hdnea=exp=1798942831~acl=/*~id=54308475112846444749969624744852~hmac=0b5e5fc31d7ebd62680fbff423d72828076ca2217bafd667b03280d84d2d859c\": {\n       \"status\": \"live\",\n       \"code\": 403,\n-      \"latencyMs\": 651,\n-      \"checkedAt\": \"2027-01-02T14:30:30.955Z\"\n... [3353 more lines]"
+        }
+      ]
+    },
+    {
+      "sha": "ffe38e8ee2b499cdae4798a086aa6c984b6a5176",
+      "shortSha": "ffe38e8",
+      "author": "ABsUP",
+      "date": "2027-01-02T16:17:05Z",
+      "message": "chore(status): sync live traffic analytics, change logs & uptime (@ABsUP)",
+      "url": "https://github.com/ADMsHUB/IPTV/commit/ffe38e8ee2b499cdae4798a086aa6c984b6a5176",
+      "filesCount": 4,
+      "totalAdditions": 794,
+      "totalDeletions": 600,
+      "files": [
+        {
+          "path": "app/src/main/assets/web/data/change-logs.json",
+          "status": "modified",
+          "additions": 309,
+          "deletions": 212,
+          "patch": "@@ -1,8 +1,160 @@\n {\n-  \"generatedAt\": \"2027-01-02T14:53:31.071Z\",\n+  \"generatedAt\": \"2027-01-02T16:17:04.323Z\",\n   \"repo\": \"ADMsHUB/IPTV\",\n   \"branch\": \"AB\",\n   \"syncedBy\": \"@ABsUP\",\n   \"commits\": [\n+    {\n+      \"sha\": \"c6fbc42a4a0734f798e83ce44f5e678b2c0a57de\",\n+      \"shortSha\": \"c6fbc42\",\n+      \"author\": \"GIRLsAB\",\n+      \"date\": \"2027-01-02T22:16:23+06:00\",\n+      \"message\": \"feat(ui): migrate profile tab to header and update account UI\",\n+      \"url\": \"https://github.com/ADMsHUB/IPTV/commit/c6fbc42a4a0734f798e83ce44f5e678b2c0a57de\",\n+      \"filesCount\": 14,\n+      \"totalAdditions\": 407,\n+      \"totalDeletions\": 86,\n+      \"files\": [\n+        {\n+          \"path\": \"app/src/main/assets/web/TG/app.js\",\n+          \"status\": \"modified\",\n+          \"additions\": 81,\n+          \"deletions\": 9,\n+          \"patch\": \"@@ -469,4 +469,5 @@\\n       n.classList.toggle('active', n.dataset.page === valid);\\n     });\\n+    syncHeaderAccountUi();\\n     syncBackButton();\\n     if (valid === 'home' && tgHomeDash) tgHomeDash.refresh();\\n@@ -510,4 +511,42 @@\\n     renderContinueWatching();\\n     renderCustomPlaylists();\\n+    syncHeaderAccountUi();\\n+  }\\n+\\n+  function syncHeaderAccountUi() {\\n+    const hdrBtn = document.getElementById('headerAccountBtn');\\n+    const hdrLbl = document.getElementById('headerAccountLabel');\\n+    const dot = document.getElementById('topServerDot');\\n+    const signOutBtn = document.getElementById('btnTgSignOut');\\n+    const isLoggedIn = Boolean(currentFbUser || tgAuthVerifiedForId);\\n+    if (hdrBtn) {\\n+      hdrBtn.classList.toggle('synced', isLoggedIn);\\n+      hdrBtn.classList.toggle('active-profile-tab', isLoggedIn && activePage === 'profile');\\n+      hdrBtn.title = isLoggedIn\\n+        ? (lang === 'bn' ? 'প্রোফাইল খুলুন' : 'Open Profile')\\n+        : (lang === 'bn' ? 'লগইন করুন' : 'Login to ADMxTV');\\n+      hdrBtn.setAttribute('aria-label', isLoggedIn ? 'Profile' : 'Login');\\n+    }\\n+    if (hdrLbl) {\\n+      hdrLbl.textContent = isLoggedIn\\n+        ? (lang === 'bn' ? 'প্রোফাইল' : 'Profile')\\n+        : (lang === 'bn' ? 'লগইন' : 'Login');\\n+    }\\n+    if (dot) dot.hidden = !isLoggedIn;\\n+    if (signOutBtn) signOutBtn.hidden = !currentFbUser;\\n+  }\\n+\\n+  function resetTopUserAvatarIcon() {\\n+    const el = document.getElementById('topUserAvatar');\\n+    if (!el) return;\\n+    el.textContent = '';\\n+    const svg = document.crea\n... [diff truncated]"
+        },
+        {
+          "path": "app/src/main/assets/web/data/status.json",
+          "status": "modified",
+          "additions": 88,
+          "deletions": 88,
+          "patch": "@@ -1,4 +1,4 @@\n {\n-  \"generatedAt\": \"2027-01-02T14:53:25.054Z\",\n+  \"generatedAt\": \"2027-01-02T16:16:57.804Z\",\n   \"overallStatus\": \"operational\",\n   \"uptimePercent\": 100,\n@@ -10,5 +10,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 198\n+      \"latencyMs\": 213\n     },\n     {\n@@ -18,5 +18,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 146\n+      \"latencyMs\": 180\n     },\n     {\n@@ -26,5 +26,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 111\n+      \"latencyMs\": 141\n     },\n     {\n@@ -34,5 +34,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 129\n+      \"latencyMs\": 155\n     },\n     {\n@@ -42,5 +42,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 159\n+      \"latencyMs\": 258\n     },\n     {\n@@ -50,5 +50,5 @@\n... [262 more lines]"
+        },
+        {
+          "path": "public/data/change-logs.json",
+          "status": "modified",
+          "additions": 309,
+          "deletions": 212,
+          "patch": "@@ -1,8 +1,160 @@\n {\n-  \"generatedAt\": \"2027-01-02T14:53:31.071Z\",\n+  \"generatedAt\": \"2027-01-02T16:17:04.323Z\",\n   \"repo\": \"ADMsHUB/IPTV\",\n   \"branch\": \"AB\",\n   \"syncedBy\": \"@ABsUP\",\n   \"commits\": [\n+    {\n+      \"sha\": \"c6fbc42a4a0734f798e83ce44f5e678b2c0a57de\",\n+      \"shortSha\": \"c6fbc42\",\n+      \"author\": \"GIRLsAB\",\n+      \"date\": \"2027-01-02T22:16:23+06:00\",\n+      \"message\": \"feat(ui): migrate profile tab to header and update account UI\",\n+      \"url\": \"https://github.com/ADMsHUB/IPTV/commit/c6fbc42a4a0734f798e83ce44f5e678b2c0a57de\",\n+      \"filesCount\": 14,\n+      \"totalAdditions\": 407,\n+      \"totalDeletions\": 86,\n+      \"files\": [\n+        {\n+          \"path\": \"app/src/main/assets/web/TG/app.js\",\n+          \"status\": \"modified\",\n+          \"additions\": 81,\n+          \"deletions\": 9,\n+          \"patch\": \"@@ -469,4 +469,5 @@\\n       n.classList.toggle('active', n.dataset.page === valid);\\n     });\\n+    syncHeaderAccountUi();\\n     syncBackButton();\\n     if (valid === 'home' && tgHomeDash) tgHomeDash.refresh();\\n@@ -510,4 +511,42 @@\\n     renderContinueWatching();\\n     renderCustomPlaylists();\\n+    syncHeaderAccountUi();\\n+  }\\n+\\n+  function syncHeaderAccountUi() {\\n+    const hdrBtn = document.getElementById('headerAccountBtn');\\n+    const hdrLbl = document.getElementById('headerAccountLabel');\\n+    const dot = document.getElementById('topServerDot');\\n+    const signOutBtn = document.getElementById('btnTgSignOut');\\n+    const isLoggedIn = Boolean(currentFbUser || tgAuthVerifiedForId);\\n+    if (hdrBtn) {\\n+      hdrBtn.classList.toggle('synced', isLoggedIn);\\n+      hdrBtn.classList.toggle('active-profile-tab', isLoggedIn && activePage === 'profile');\\n+      hdrBtn.title = isLoggedIn\\n+        ? (lang === 'bn' ? 'প্রোফাইল খুলুন' : 'Open Profile')\\n+        : (lang === 'bn' ? 'লগইন করুন' : 'Login to ADMxTV');\\n+      hdrBtn.setAttribute('aria-label', isLoggedIn ? 'Profile' : 'Login');\\n+    }\\n+    if (hdrLbl) {\\n+      hdrLbl.textContent = isLoggedIn\\n+        ? (lang === 'bn' ? 'প্রোফাইল' : 'Profile')\\n+        : (lang === 'bn' ? 'লগইন' : 'Login');\\n+    }\\n+    if (dot) dot.hidden = !isLoggedIn;\\n+    if (signOutBtn) signOutBtn.hidden = !currentFbUser;\\n+  }\\n+\\n+  function resetTopUserAvatarIcon() {\\n+    const el = document.getElementById('topUserAvatar');\\n+    if (!el) return;\\n+    el.textContent = '';\\n+    const svg = document.crea\n... [diff truncated]"
+        },
+        {
+          "path": "public/data/status.json",
+          "status": "modified",
+          "additions": 88,
+          "deletions": 88,
+          "patch": "@@ -1,4 +1,4 @@\n {\n-  \"generatedAt\": \"2027-01-02T14:53:25.054Z\",\n+  \"generatedAt\": \"2027-01-02T16:16:57.804Z\",\n   \"overallStatus\": \"operational\",\n   \"uptimePercent\": 100,\n@@ -10,5 +10,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 198\n+      \"latencyMs\": 213\n     },\n     {\n@@ -18,5 +18,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 146\n+      \"latencyMs\": 180\n     },\n     {\n@@ -26,5 +26,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 111\n+      \"latencyMs\": 141\n     },\n     {\n@@ -34,5 +34,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 129\n+      \"latencyMs\": 155\n     },\n     {\n@@ -42,5 +42,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 159\n+      \"latencyMs\": 258\n     },\n     {\n@@ -50,5 +50,5 @@\n... [262 more lines]"
+        }
+      ]
+    },
+    {
+      "sha": "edfb89b9c9fc04c962053a532a7b30337c2e9c55",
+      "shortSha": "edfb89b",
+      "author": "ABsUP",
+      "date": "2027-01-02T16:16:40Z",
+      "message": "chore(contributors): credit @ABsUP as primary author [skip ci]",
+      "url": "https://github.com/ADMsHUB/IPTV/commit/edfb89b9c9fc04c962053a532a7b30337c2e9c55",
+      "filesCount": 1,
+      "totalAdditions": 1,
+      "totalDeletions": 1,
+      "files": [
+        {
+          "path": "AUTHORS.md",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -5,4 +5,4 @@\n - **Upstream Origin:** [ADMsHUB/IPTV](https://github.com/ADMsHUB/IPTV)\n - **Default Branch:** `AB`\n-- **Last Attributed Commit:** `f16a945ce6b2e6b45084cafc6597a9a7a2c93ffa`\n+- **Last Attributed Commit:** `d6f8066ac0000b0d3e96f02996fc2cf85d787a78`\n - **Community Channel:** [💻𝗔𝗕𝘀⚡𝗪𝗘𝗕🛡️](https://t.me/s/ABWEBS)\n"
+        }
+      ]
+    },
+    {
+      "sha": "d6f8066ac0000b0d3e96f02996fc2cf85d787a78",
+      "shortSha": "d6f8066",
+      "author": "ABsUP",
       "date": "2027-01-02T22:16:23+06:00",
       "message": "feat(ui): migrate profile tab to header and update account UI",
-      "url": "https://github.com/ADMsHUB/IPTV/commit/c6fbc42a4a0734f798e83ce44f5e678b2c0a57de",
+      "url": "https://github.com/ADMsHUB/IPTV/commit/d6f8066ac0000b0d3e96f02996fc2cf85d787a78",
       "filesCount": 14,
       "totalAdditions": 407,
       "totalDeletions": 86,
@@ -573,28 +765,28 @@
           "status": "modified",
           "additions": 367,
           "deletions": 339,
-          "patch": "@@ -1,8 +1,192 @@\n {\n-  \"generatedAt\": \"2027-01-02T13:06:33.188Z\",\n+  \"generatedAt\": \"2027-01-02T13:35:49.755Z\",\n   \"repo\": \"ADMsHUB/IPTV\",\n   \"branch\": \"AB\",\n   \"syncedBy\": \"@ABsUP\",\n   \"commits\": [\n+    {\n+      \"sha\": \"a21f790a7ad329c5dcc5d18e6a701ffd1fb79fe1\",\n+      \"shortSha\": \"a21f790\",\n+      \"author\": \"GIRLsAB\",\n+      \"date\": \"2027-01-02T19:35:31+06:00\",\n+      \"message\": \"feat(tg): achieve full web visual parity for Telegram mini app\",\n+      \"url\": \"https://github.com/ADMsHUB/IPTV/commit/a21f790a7ad329c5dcc5d18e6a701ffd1fb79fe1\",\n+      \"filesCount\": 8,\n+      \"totalAdditions\": 5710,\n+      \"totalDeletions\": 1770,\n+      \"files\": [\n+        {\n+          \"path\": \"app/src/main/assets/web/TG/app.js\",\n+          \"status\": \"modified\",\n+          \"additions\": 946,\n+          \"deletions\": 119,\n+          \"patch\": \"@@ -162,6 +162,7 @@\\n   };\\n \\n-  const PAGE_SIZE = 75;\\n-  let renderLimit = PAGE_SIZE;\\n+  const PAGE_SIZE = 24;\\n+  let currentPage = 1;\\n+  let viewAllMode = false;\\n   let activePage = 'live';\\n   let activePlaylist = 'live';\\n@@ -177,4 +178,6 @@\\n   let favorites = [];\\n   let recentHistory = [];\\n+  let customPlaylists = [];\\n+  let notifiedChannels = new Set();\\n   let lang = 'en';\\n   let hlsInstance = null;\\n@@ -186,8 +189,16 @@\\n   let sortMode = 'default';\\n   let autoPlayEnabled = true;\\n+  let minimalPlayerEnabled = false;\\n   let isCheckingHealth = false;\\n+  let lastHealthPollMs = 0;\\n+  let sleepEndMs = 0;\\n+  let sleepTimerInterval = null;\\n+  let currentStatsUnsub = null;\\n   const streamHealthMap = new Map();\\n   let streamStatusSeeded = false;\\n   const AUTO_PLAY_KEY = 'admxtv_tg_autoplay_v1';\\n+  const MINIMAL_PLAYER_KEY = 'admxtv_tg_minimal_player_v1';\\n+  const CUSTOM_PLAYLISTS_KEY = 'admxtv_tg_custom_playlists_v1';\\n+  const NOTIFY_CHANNELS_KEY = 'admxtv_tg_notify_v1';\\n \\n   // Firebase + Streak state\\n@@ -481,4 +492,6 @@\\n     const langLbl = document.getElementById('lang-label');\\n     if (langLbl) langLbl.textContent = lang === 'bn' ? 'বাং' : 'EN';\\n+    const settingsLangStatus = document.getElementById('settingsLangStatus');\\n+    if (settingsLangStatus) settingsLangStatus.textContent = lang === 'bn' ? 'বাং' : 'EN';\\n     document.querySelectorAll('[data-i18n]').forEach((el) => {\\n       const k = el.getAttribute('data-i18n');\\n@@ -486,5 +499,8 @@\\n... [1328 more lines]\"\n+        },\n+        {\n+          \"path\": \n... [diff truncated]"
+          "patch": ""
         },
         {
           "path": "app/src/main/assets/web/data/status.json",
           "status": "modified",
           "additions": 74,
           "deletions": 74,
-          "patch": "@@ -1,4 +1,4 @@\n {\n-  \"generatedAt\": \"2027-01-02T13:06:32.510Z\",\n+  \"generatedAt\": \"2027-01-02T13:35:48.905Z\",\n   \"overallStatus\": \"operational\",\n   \"uptimePercent\": 100,\n@@ -10,5 +10,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 171\n+      \"latencyMs\": 204\n     },\n     {\n@@ -18,5 +18,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 207\n+      \"latencyMs\": 205\n     },\n     {\n@@ -26,5 +26,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 118\n+      \"latencyMs\": 159\n     },\n     {\n@@ -34,5 +34,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 123\n+      \"latencyMs\": 117\n     },\n     {\n@@ -42,5 +42,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 139\n+      \"latencyMs\": 123\n     },\n     {\n@@ -50,5 +50,5 @@\n... [233 more lines]"
+          "patch": ""
         },
         {
           "path": "public/data/change-logs.json",
           "status": "modified",
           "additions": 367,
           "deletions": 339,
-          "patch": "@@ -1,8 +1,192 @@\n {\n-  \"generatedAt\": \"2027-01-02T13:06:33.188Z\",\n+  \"generatedAt\": \"2027-01-02T13:35:49.755Z\",\n   \"repo\": \"ADMsHUB/IPTV\",\n   \"branch\": \"AB\",\n   \"syncedBy\": \"@ABsUP\",\n   \"commits\": [\n+    {\n+      \"sha\": \"a21f790a7ad329c5dcc5d18e6a701ffd1fb79fe1\",\n+      \"shortSha\": \"a21f790\",\n+      \"author\": \"GIRLsAB\",\n+      \"date\": \"2027-01-02T19:35:31+06:00\",\n+      \"message\": \"feat(tg): achieve full web visual parity for Telegram mini app\",\n+      \"url\": \"https://github.com/ADMsHUB/IPTV/commit/a21f790a7ad329c5dcc5d18e6a701ffd1fb79fe1\",\n+      \"filesCount\": 8,\n+      \"totalAdditions\": 5710,\n+      \"totalDeletions\": 1770,\n+      \"files\": [\n+        {\n+          \"path\": \"app/src/main/assets/web/TG/app.js\",\n+          \"status\": \"modified\",\n+          \"additions\": 946,\n+          \"deletions\": 119,\n+          \"patch\": \"@@ -162,6 +162,7 @@\\n   };\\n \\n-  const PAGE_SIZE = 75;\\n-  let renderLimit = PAGE_SIZE;\\n+  const PAGE_SIZE = 24;\\n+  let currentPage = 1;\\n+  let viewAllMode = false;\\n   let activePage = 'live';\\n   let activePlaylist = 'live';\\n@@ -177,4 +178,6 @@\\n   let favorites = [];\\n   let recentHistory = [];\\n+  let customPlaylists = [];\\n+  let notifiedChannels = new Set();\\n   let lang = 'en';\\n   let hlsInstance = null;\\n@@ -186,8 +189,16 @@\\n   let sortMode = 'default';\\n   let autoPlayEnabled = true;\\n+  let minimalPlayerEnabled = false;\\n   let isCheckingHealth = false;\\n+  let lastHealthPollMs = 0;\\n+  let sleepEndMs = 0;\\n+  let sleepTimerInterval = null;\\n+  let currentStatsUnsub = null;\\n   const streamHealthMap = new Map();\\n   let streamStatusSeeded = false;\\n   const AUTO_PLAY_KEY = 'admxtv_tg_autoplay_v1';\\n+  const MINIMAL_PLAYER_KEY = 'admxtv_tg_minimal_player_v1';\\n+  const CUSTOM_PLAYLISTS_KEY = 'admxtv_tg_custom_playlists_v1';\\n+  const NOTIFY_CHANNELS_KEY = 'admxtv_tg_notify_v1';\\n \\n   // Firebase + Streak state\\n@@ -481,4 +492,6 @@\\n     const langLbl = document.getElementById('lang-label');\\n     if (langLbl) langLbl.textContent = lang === 'bn' ? 'বাং' : 'EN';\\n+    const settingsLangStatus = document.getElementById('settingsLangStatus');\\n+    if (settingsLangStatus) settingsLangStatus.textContent = lang === 'bn' ? 'বাং' : 'EN';\\n     document.querySelectorAll('[data-i18n]').forEach((el) => {\\n       const k = el.getAttribute('data-i18n');\\n@@ -486,5 +499,8 @@\\n... [1328 more lines]\"\n+        },\n+        {\n+          \"path\": \n... [diff truncated]"
+          "patch": ""
         },
         {
           "path": "public/data/status.json",
           "status": "modified",
           "additions": 74,
           "deletions": 74,
-          "patch": "@@ -1,4 +1,4 @@\n {\n-  \"generatedAt\": \"2027-01-02T13:06:32.510Z\",\n+  \"generatedAt\": \"2027-01-02T13:35:48.905Z\",\n   \"overallStatus\": \"operational\",\n   \"uptimePercent\": 100,\n@@ -10,5 +10,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 171\n+      \"latencyMs\": 204\n     },\n     {\n@@ -18,5 +18,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 207\n+      \"latencyMs\": 205\n     },\n     {\n@@ -26,5 +26,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 118\n+      \"latencyMs\": 159\n     },\n     {\n@@ -34,5 +34,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 123\n+      \"latencyMs\": 117\n     },\n     {\n@@ -42,5 +42,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 139\n+      \"latencyMs\": 123\n     },\n     {\n@@ -50,5 +50,5 @@\n... [233 more lines]"
+          "patch": ""
         }
       ]
     },
@@ -614,14 +806,14 @@
           "status": "modified",
           "additions": 23,
           "deletions": 24,
-          "patch": "@@ -1,5 +1,5 @@\n {\n   \"schemaVersion\": 1,\n-  \"generatedAt\": \"2027-01-02T13:05:44.482Z\",\n+  \"generatedAt\": \"2027-01-02T13:35:45.912Z\",\n   \"repo\": \"ADMsHUB/IPTV\",\n   \"branch\": \"AB\",\n@@ -8,10 +8,10 @@\n   \"latestVersion\": \"v1.1.07\",\n   \"latestCommit\": {\n-    \"sha\": \"76724580e5bc6b960a3b9788c5104f8c33e11396\",\n-    \"shortSha\": \"7672458\",\n-    \"date\": \"2027-01-02T19:05:28+06:00\",\n-    \"message\": \"feat: add live chat, stream health, and enhanced UI layout to Web and TG apps\",\n+    \"sha\": \"a21f790a7ad329c5dcc5d18e6a701ffd1fb79fe1\",\n+    \"shortSha\": \"a21f790\",\n+    \"date\": \"2027-01-02T19:35:31+06:00\",\n+    \"message\": \"feat(tg): achieve full web visual parity for Telegram mini app\",\n     \"author\": \"GIRLsAB\",\n-    \"url\": \"https://github.com/ADMsHUB/IPTV/commit/76724580e5bc6b960a3b9788c5104f8c33e11396\"\n+    \"url\": \"https://github.com/ADMsHUB/IPTV/commit/a21f790a7ad329c5dcc5d18e6a701ffd1fb79fe1\"\n   },\n   \"stats\": {\n@@ -23,5 +23,5 @@\n     \"totalUpdates\": 50,\n     \"totalTrackedCommits\": 51,\n-    \"skippedAutoSync\": 139,\n+    \"skippedAutoSync\": 138,\n     \"byCategory\": {\n       \"feat\": 40,\n@@ -249,4 +249,20 @@\n   ],\n   \"recentUpdates\": [\n+    {\n+      \"sha\": \"a21f790a7ad329c5dcc5d18e6a701ffd1fb79fe1\",\n+      \"shortSha\": \"a21f790\",\n+      \"author\": \"GIRLsAB\",\n+      \"date\": \"2027-01-02T19:35:31+06:00\",\n+      \"message\": \"feat(tg): achieve full web visual parity for Telegram mini app\",\n+      \"category\": \"feat\",\n+      \"platforms\": [\n+        \"TG\",\n... [32 more lines]"
+          "patch": ""
         },
         {
           "path": "public/data/roadmap.json",
           "status": "modified",
           "additions": 23,
           "deletions": 24,
-          "patch": "@@ -1,5 +1,5 @@\n {\n   \"schemaVersion\": 1,\n-  \"generatedAt\": \"2027-01-02T13:05:44.482Z\",\n+  \"generatedAt\": \"2027-01-02T13:35:45.912Z\",\n   \"repo\": \"ADMsHUB/IPTV\",\n   \"branch\": \"AB\",\n@@ -8,10 +8,10 @@\n   \"latestVersion\": \"v1.1.07\",\n   \"latestCommit\": {\n-    \"sha\": \"76724580e5bc6b960a3b9788c5104f8c33e11396\",\n-    \"shortSha\": \"7672458\",\n-    \"date\": \"2027-01-02T19:05:28+06:00\",\n-    \"message\": \"feat: add live chat, stream health, and enhanced UI layout to Web and TG apps\",\n+    \"sha\": \"a21f790a7ad329c5dcc5d18e6a701ffd1fb79fe1\",\n+    \"shortSha\": \"a21f790\",\n+    \"date\": \"2027-01-02T19:35:31+06:00\",\n+    \"message\": \"feat(tg): achieve full web visual parity for Telegram mini app\",\n     \"author\": \"GIRLsAB\",\n-    \"url\": \"https://github.com/ADMsHUB/IPTV/commit/76724580e5bc6b960a3b9788c5104f8c33e11396\"\n+    \"url\": \"https://github.com/ADMsHUB/IPTV/commit/a21f790a7ad329c5dcc5d18e6a701ffd1fb79fe1\"\n   },\n   \"stats\": {\n@@ -23,5 +23,5 @@\n     \"totalUpdates\": 50,\n     \"totalTrackedCommits\": 51,\n-    \"skippedAutoSync\": 139,\n+    \"skippedAutoSync\": 138,\n     \"byCategory\": {\n       \"feat\": 40,\n@@ -249,4 +249,20 @@\n   ],\n   \"recentUpdates\": [\n+    {\n+      \"sha\": \"a21f790a7ad329c5dcc5d18e6a701ffd1fb79fe1\",\n+      \"shortSha\": \"a21f790\",\n+      \"author\": \"GIRLsAB\",\n+      \"date\": \"2027-01-02T19:35:31+06:00\",\n+      \"message\": \"feat(tg): achieve full web visual parity for Telegram mini app\",\n+      \"category\": \"feat\",\n+      \"platforms\": [\n+        \"TG\",\n... [32 more lines]"
+          "patch": ""
         }
       ]
     },
@@ -641,56 +833,56 @@
           "status": "modified",
           "additions": 946,
           "deletions": 119,
-          "patch": "@@ -162,6 +162,7 @@\n   };\n \n-  const PAGE_SIZE = 75;\n-  let renderLimit = PAGE_SIZE;\n+  const PAGE_SIZE = 24;\n+  let currentPage = 1;\n+  let viewAllMode = false;\n   let activePage = 'live';\n   let activePlaylist = 'live';\n@@ -177,4 +178,6 @@\n   let favorites = [];\n   let recentHistory = [];\n+  let customPlaylists = [];\n+  let notifiedChannels = new Set();\n   let lang = 'en';\n   let hlsInstance = null;\n@@ -186,8 +189,16 @@\n   let sortMode = 'default';\n   let autoPlayEnabled = true;\n+  let minimalPlayerEnabled = false;\n   let isCheckingHealth = false;\n+  let lastHealthPollMs = 0;\n+  let sleepEndMs = 0;\n+  let sleepTimerInterval = null;\n+  let currentStatsUnsub = null;\n   const streamHealthMap = new Map();\n   let streamStatusSeeded = false;\n   const AUTO_PLAY_KEY = 'admxtv_tg_autoplay_v1';\n+  const MINIMAL_PLAYER_KEY = 'admxtv_tg_minimal_player_v1';\n+  const CUSTOM_PLAYLISTS_KEY = 'admxtv_tg_custom_playlists_v1';\n+  const NOTIFY_CHANNELS_KEY = 'admxtv_tg_notify_v1';\n \n   // Firebase + Streak state\n@@ -481,4 +492,6 @@\n     const langLbl = document.getElementById('lang-label');\n     if (langLbl) langLbl.textContent = lang === 'bn' ? 'বাং' : 'EN';\n+    const settingsLangStatus = document.getElementById('settingsLangStatus');\n+    if (settingsLangStatus) settingsLangStatus.textContent = lang === 'bn' ? 'বাং' : 'EN';\n     document.querySelectorAll('[data-i18n]').forEach((el) => {\n       const k = el.getAttribute('data-i18n');\n@@ -486,5 +499,8 @@\n... [1328 more lines]"
+          "patch": ""
         },
         {
           "path": "app/src/main/assets/web/TG/index.html",
           "status": "modified",
           "additions": 462,
           "deletions": 232,
-          "patch": "@@ -5,60 +5,84 @@\n   <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover\">\n   <meta name=\"admxtv-depth\" content=\"1\">\n-  <meta name=\"theme-color\" content=\"#070d25\">\n+  <meta name=\"theme-color\" content=\"#050816\">\n   <title>ADMxTV — Telegram Mini App</title>\n-  <meta name=\"description\" content=\"Official ADMxTV Telegram Mini App designed by @ABsUP (@ABsUPs) with Live TV, Sports, Movies, Multi-Platform Apps, Watch Streak & Live Server Status.\">\n+  <meta name=\"description\" content=\"Official ADMxTV Telegram Mini App designed by @ABsUP (@ABsUPs) with unified Web Live TV interface, Sports, Movies, Live Chat, Apps, Watch Streak & Live Server Status.\">\n   <link rel=\"icon\" type=\"image/png\" href=\"../assets/icon-512.png\">\n   <link rel=\"preconnect\" href=\"https://telegram.org\" crossorigin>\n   <link rel=\"preconnect\" href=\"https://cdn.jsdelivr.net\" crossorigin>\n+  <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n+  <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n+  <link href=\"https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap\" rel=\"stylesheet\">\n   <script src=\"https://telegram.org/js/telegram-web-app.js\" defer></script>\n   <script src=\"https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js\" defer></script>\n-  <link rel=\"stylesheet\" href=\"./styles.css?v=1.3.0\">\n+  <link rel=\"stylesheet\" href=\"./styles.css?v=2.0.0\">\n   <link rel=\"stylesheet\" href=\"../home-dashboard.css?v=1.1.0\">\n   <link rel=\"stylesheet\" href=\"../referral-ui.css?v=1.0.0\">\n </head>\n-<body>\n+<body class=\"neon-dashboard-body tg-web-unified\">\n   <div class=\"toast\" id=\"toast\" role=\"status\" aria-live=\"polite\"></div>\n \n-  <div class=\"app\">\n-    <!-- Top Header -->\n-    <header class=\"top\">\n-      <div class=\"brand\">\n-        <div class=\"logo\" aria-hidden=\"true\">\n-          <picture>\n-            <source srcset=\"../assets/tg-bot-avatar.webp\" type=\"image/webp\">\n-            <img src=\"../assets/tg-bot-avatar.jpg\" alt=\"ADMxTV\" class=\"logo-img\" id=\"brandAvatarImg\" width=\"44\" height=\"44\" decoding=\"async\">\n-          </picture>\n-          <span class=\"logo-mark\" id=\"brandAvatarFallback\" hidden>A▶</span>\n+  <!-- Sticky Glassmorphic Neon Top Bar (Matches /WEB/ Header) -->\n+  <header class=\"app-header\">\n+    <div class=\"header-container\">\n+ \n... [diff truncated]"
+          "patch": ""
         },
         {
           "path": "app/src/main/assets/web/TG/styles.css",
           "status": "modified",
           "additions": 1447,
           "deletions": 534,
-          "patch": "@@ -1502,25 +1502,272 @@ a.setting-row:active {\n \n /* ======================================================================\n-   UNIFIED /WEB/ LIVE TV DESIGN & TRANSLUCENT LIVE CHAT OVERLAY\n+   EXACT /WEB/ VISUAL PARITY FOR /TG/ (MOBILE + DESKTOP)\n    ====================================================================== */\n-.app {\n-  max-width: 1240px;\n+body.tg-web-unified {\n+  font-family: \"Plus Jakarta Sans\", Inter, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Noto Sans Bengali\", sans-serif;\n+  background:\n+    radial-gradient(ellipse 75% 42% at 15% -5%, rgba(20, 74, 176, 0.36) 0%, transparent 65%),\n+    radial-gradient(ellipse 65% 45% at 92% 22%, rgba(88, 28, 180, 0.32) 0%, transparent 65%),\n+    radial-gradient(ellipse 55% 40% at 50% 105%, rgba(0, 140, 200, 0.14) 0%, transparent 65%),\n+    #050816;\n+}\n+\n+.app.main-container {\n+  max-width: 1440px;\n+  margin: 0 auto;\n+  padding: 12px 14px calc(108px + var(--safe-b));\n+}\n+\n+@media (max-width: 640px) {\n+  .app.main-container {\n+    padding: 10px 10px calc(104px + var(--safe-b));\n+  }\n+}\n+\n+/* Sticky Glassmorphic Neon Header (Matches /WEB/) */\n+.app-header {\n+  background: rgba(7, 11, 28, 0.88);\n+  border-bottom: 1px solid rgba(139, 92, 246, 0.34);\n+  box-shadow: 0 4px 24px rgba(2, 6, 23, 0.62);\n+  position: sticky;\n+  top: 0;\n+  width: 100%;\n+  min-height: 58px;\n+  z-index: 40;\n+  backdrop-filter: blur(18px);\n+  -webkit-backdrop-filter: blur(18px);\n+  padding-top: var(--safe-t);\n... [2418 more lines]"
+          "patch": ""
         },
         {
           "path": "public/TG/app.js",
           "status": "modified",
           "additions": 946,
           "deletions": 119,
-          "patch": "@@ -162,6 +162,7 @@\n   };\n \n-  const PAGE_SIZE = 75;\n-  let renderLimit = PAGE_SIZE;\n+  const PAGE_SIZE = 24;\n+  let currentPage = 1;\n+  let viewAllMode = false;\n   let activePage = 'live';\n   let activePlaylist = 'live';\n@@ -177,4 +178,6 @@\n   let favorites = [];\n   let recentHistory = [];\n+  let customPlaylists = [];\n+  let notifiedChannels = new Set();\n   let lang = 'en';\n   let hlsInstance = null;\n@@ -186,8 +189,16 @@\n   let sortMode = 'default';\n   let autoPlayEnabled = true;\n+  let minimalPlayerEnabled = false;\n   let isCheckingHealth = false;\n+  let lastHealthPollMs = 0;\n+  let sleepEndMs = 0;\n+  let sleepTimerInterval = null;\n+  let currentStatsUnsub = null;\n   const streamHealthMap = new Map();\n   let streamStatusSeeded = false;\n   const AUTO_PLAY_KEY = 'admxtv_tg_autoplay_v1';\n+  const MINIMAL_PLAYER_KEY = 'admxtv_tg_minimal_player_v1';\n+  const CUSTOM_PLAYLISTS_KEY = 'admxtv_tg_custom_playlists_v1';\n+  const NOTIFY_CHANNELS_KEY = 'admxtv_tg_notify_v1';\n \n   // Firebase + Streak state\n@@ -481,4 +492,6 @@\n     const langLbl = document.getElementById('lang-label');\n     if (langLbl) langLbl.textContent = lang === 'bn' ? 'বাং' : 'EN';\n+    const settingsLangStatus = document.getElementById('settingsLangStatus');\n+    if (settingsLangStatus) settingsLangStatus.textContent = lang === 'bn' ? 'বাং' : 'EN';\n     document.querySelectorAll('[data-i18n]').forEach((el) => {\n       const k = el.getAttribute('data-i18n');\n@@ -486,5 +499,8 @@\n... [1328 more lines]"
+          "patch": ""
         },
         {
           "path": "public/TG/index.html",
           "status": "modified",
           "additions": 462,
           "deletions": 232,
-          "patch": "@@ -5,60 +5,84 @@\n   <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover\">\n   <meta name=\"admxtv-depth\" content=\"1\">\n-  <meta name=\"theme-color\" content=\"#070d25\">\n+  <meta name=\"theme-color\" content=\"#050816\">\n   <title>ADMxTV — Telegram Mini App</title>\n-  <meta name=\"description\" content=\"Official ADMxTV Telegram Mini App designed by @ABsUP (@ABsUPs) with Live TV, Sports, Movies, Multi-Platform Apps, Watch Streak & Live Server Status.\">\n+  <meta name=\"description\" content=\"Official ADMxTV Telegram Mini App designed by @ABsUP (@ABsUPs) with unified Web Live TV interface, Sports, Movies, Live Chat, Apps, Watch Streak & Live Server Status.\">\n   <link rel=\"icon\" type=\"image/png\" href=\"../assets/icon-512.png\">\n   <link rel=\"preconnect\" href=\"https://telegram.org\" crossorigin>\n   <link rel=\"preconnect\" href=\"https://cdn.jsdelivr.net\" crossorigin>\n+  <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n+  <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n+  <link href=\"https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap\" rel=\"stylesheet\">\n   <script src=\"https://telegram.org/js/telegram-web-app.js\" defer></script>\n   <script src=\"https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js\" defer></script>\n-  <link rel=\"stylesheet\" href=\"./styles.css?v=1.3.0\">\n+  <link rel=\"stylesheet\" href=\"./styles.css?v=2.0.0\">\n   <link rel=\"stylesheet\" href=\"../home-dashboard.css?v=1.1.0\">\n   <link rel=\"stylesheet\" href=\"../referral-ui.css?v=1.0.0\">\n </head>\n-<body>\n+<body class=\"neon-dashboard-body tg-web-unified\">\n   <div class=\"toast\" id=\"toast\" role=\"status\" aria-live=\"polite\"></div>\n \n-  <div class=\"app\">\n-    <!-- Top Header -->\n-    <header class=\"top\">\n-      <div class=\"brand\">\n-        <div class=\"logo\" aria-hidden=\"true\">\n-          <picture>\n-            <source srcset=\"../assets/tg-bot-avatar.webp\" type=\"image/webp\">\n-            <img src=\"../assets/tg-bot-avatar.jpg\" alt=\"ADMxTV\" class=\"logo-img\" id=\"brandAvatarImg\" width=\"44\" height=\"44\" decoding=\"async\">\n-          </picture>\n-          <span class=\"logo-mark\" id=\"brandAvatarFallback\" hidden>A▶</span>\n+  <!-- Sticky Glassmorphic Neon Top Bar (Matches /WEB/ Header) -->\n+  <header class=\"app-header\">\n+    <div class=\"header-container\">\n+ \n... [diff truncated]"
+          "patch": ""
         },
         {
           "path": "public/TG/styles.css",
           "status": "modified",
           "additions": 1447,
           "deletions": 534,
-          "patch": "@@ -1502,25 +1502,272 @@ a.setting-row:active {\n \n /* ======================================================================\n-   UNIFIED /WEB/ LIVE TV DESIGN & TRANSLUCENT LIVE CHAT OVERLAY\n+   EXACT /WEB/ VISUAL PARITY FOR /TG/ (MOBILE + DESKTOP)\n    ====================================================================== */\n-.app {\n-  max-width: 1240px;\n+body.tg-web-unified {\n+  font-family: \"Plus Jakarta Sans\", Inter, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Noto Sans Bengali\", sans-serif;\n+  background:\n+    radial-gradient(ellipse 75% 42% at 15% -5%, rgba(20, 74, 176, 0.36) 0%, transparent 65%),\n+    radial-gradient(ellipse 65% 45% at 92% 22%, rgba(88, 28, 180, 0.32) 0%, transparent 65%),\n+    radial-gradient(ellipse 55% 40% at 50% 105%, rgba(0, 140, 200, 0.14) 0%, transparent 65%),\n+    #050816;\n+}\n+\n+.app.main-container {\n+  max-width: 1440px;\n+  margin: 0 auto;\n+  padding: 12px 14px calc(108px + var(--safe-b));\n+}\n+\n+@media (max-width: 640px) {\n+  .app.main-container {\n+    padding: 10px 10px calc(104px + var(--safe-b));\n+  }\n+}\n+\n+/* Sticky Glassmorphic Neon Header (Matches /WEB/) */\n+.app-header {\n+  background: rgba(7, 11, 28, 0.88);\n+  border-bottom: 1px solid rgba(139, 92, 246, 0.34);\n+  box-shadow: 0 4px 24px rgba(2, 6, 23, 0.62);\n+  position: sticky;\n+  top: 0;\n+  width: 100%;\n+  min-height: 58px;\n+  z-index: 40;\n+  backdrop-filter: blur(18px);\n+  -webkit-backdrop-filter: blur(18px);\n+  padding-top: var(--safe-t);\n... [2418 more lines]"
+          "patch": ""
         },
         {
           "path": "public/assets/aistudio/axtv.xup.workers.dev_WEB___1__db0d9f0b.png",
           "status": "modified",
           "additions": 0,
           "deletions": 0,
-          "patch": "[binary asset modified]"
+          "patch": ""
         },
         {
           "path": "public/assets/aistudio/axtv.xup.workers.dev_WEB___2__8d7040fb.png",
           "status": "modified",
           "additions": 0,
           "deletions": 0,
-          "patch": "[binary asset modified]"
+          "patch": ""
         }
       ]
     },
@@ -710,28 +902,28 @@
           "status": "modified",
           "additions": 468,
           "deletions": 363,
-          "patch": "@@ -1,8 +1,282 @@\n {\n-  \"generatedAt\": \"2027-01-02T12:36:52.338Z\",\n+  \"generatedAt\": \"2027-01-02T13:06:33.188Z\",\n   \"repo\": \"ADMsHUB/IPTV\",\n   \"branch\": \"AB\",\n   \"syncedBy\": \"@ABsUP\",\n   \"commits\": [\n+    {\n+      \"sha\": \"76724580e5bc6b960a3b9788c5104f8c33e11396\",\n+      \"shortSha\": \"7672458\",\n+      \"author\": \"GIRLsAB\",\n+      \"date\": \"2027-01-02T19:05:28+06:00\",\n+      \"message\": \"feat: add live chat, stream health, and enhanced UI layout to Web and TG apps\",\n+      \"url\": \"https://github.com/ADMsHUB/IPTV/commit/76724580e5bc6b960a3b9788c5104f8c33e11396\",\n+      \"filesCount\": 17,\n+      \"totalAdditions\": 5154,\n+      \"totalDeletions\": 377,\n+      \"files\": [\n+        {\n+          \"path\": \"app/src/main/assets/web/TG/app.js\",\n+          \"status\": \"modified\",\n+          \"additions\": 374,\n+          \"deletions\": 4,\n+          \"patch\": \"@@ -182,5 +182,12 @@\\n   let tgHomeDash = null;\\n   let tgReferralUi = null;\\n+  let tgLiveChat = null;\\n   let pendingHashApplied = false;\\n+  let sortMode = 'default';\\n+  let autoPlayEnabled = true;\\n+  let isCheckingHealth = false;\\n+  const streamHealthMap = new Map();\\n+  let streamStatusSeeded = false;\\n+  const AUTO_PLAY_KEY = 'admxtv_tg_autoplay_v1';\\n \\n   // Firebase + Streak state\\n@@ -621,4 +628,5 @@\\n     storageSet(STORAGE_KEYS.favs, JSON.stringify(favorites));\\n     updateFavMetrics();\\n+    updateWebCategoryCounts();\\n     renderPopular();\\n     renderChannels();\\n@@ -638,4 +646,5 @@\\n     storageSet(STORAGE_KEYS.recent, JSON.stringify(recentHistory));\\n     updateResumeButton();\\n+    updateWebCategoryCounts();\\n     renderSaved();\\n   }\\n@@ -725,10 +734,25 @@\\n     const logoBox = makeLogoBox(ch);\\n \\n+    const health = streamHealthMap.get(ch.url) || '';\\n+    const isHd = /\\\\b(hd|fhd|1080p?|4k|uhd)\\\\b/i.test(String(ch.name || ''));\\n+    if (isHd) {\\n+      const hdTag = document.createElement('span');\\n+      hdTag.className = 'ch-hd-badge';\\n+      hdTag.textContent = /\\\\b(4k|uhd)\\\\b/i.test(String(ch.name || '')) ? '4K' : 'HD';\\n+      card.appendChild(hdTag);\\n+    }\\n+\\n     const title = document.createElement('b');\\n     title.textContent = ch.name;\\n \\n     const pill = document.createElement('span');\\n-    pill.className = 'status';\\n... [420 more lines]\"\n+        },\n+        {\n+          \"path\": \"app/src/main/assets/web/TG/index.html\",\n+          \"status\": \"modified\",\n+          \"additions\": 208,\n+   \n... [diff truncated]"
+          "patch": ""
         },
         {
           "path": "app/src/main/assets/web/data/status.json",
           "status": "modified",
           "additions": 80,
           "deletions": 80,
-          "patch": "@@ -1,4 +1,4 @@\n {\n-  \"generatedAt\": \"2027-01-02T12:36:45.955Z\",\n+  \"generatedAt\": \"2027-01-02T13:06:32.510Z\",\n   \"overallStatus\": \"operational\",\n   \"uptimePercent\": 100,\n@@ -10,5 +10,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 249\n+      \"latencyMs\": 171\n     },\n     {\n@@ -18,5 +18,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 243\n+      \"latencyMs\": 207\n     },\n     {\n@@ -26,5 +26,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 176\n+      \"latencyMs\": 118\n     },\n     {\n@@ -34,5 +34,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 202\n+      \"latencyMs\": 123\n     },\n     {\n@@ -42,5 +42,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 154\n+      \"latencyMs\": 139\n     },\n     {\n@@ -50,5 +50,5 @@\n... [254 more lines]"
+          "patch": ""
         },
         {
           "path": "public/data/change-logs.json",
           "status": "modified",
           "additions": 468,
           "deletions": 363,
-          "patch": "@@ -1,8 +1,282 @@\n {\n-  \"generatedAt\": \"2027-01-02T12:36:52.338Z\",\n+  \"generatedAt\": \"2027-01-02T13:06:33.188Z\",\n   \"repo\": \"ADMsHUB/IPTV\",\n   \"branch\": \"AB\",\n   \"syncedBy\": \"@ABsUP\",\n   \"commits\": [\n+    {\n+      \"sha\": \"76724580e5bc6b960a3b9788c5104f8c33e11396\",\n+      \"shortSha\": \"7672458\",\n+      \"author\": \"GIRLsAB\",\n+      \"date\": \"2027-01-02T19:05:28+06:00\",\n+      \"message\": \"feat: add live chat, stream health, and enhanced UI layout to Web and TG apps\",\n+      \"url\": \"https://github.com/ADMsHUB/IPTV/commit/76724580e5bc6b960a3b9788c5104f8c33e11396\",\n+      \"filesCount\": 17,\n+      \"totalAdditions\": 5154,\n+      \"totalDeletions\": 377,\n+      \"files\": [\n+        {\n+          \"path\": \"app/src/main/assets/web/TG/app.js\",\n+          \"status\": \"modified\",\n+          \"additions\": 374,\n+          \"deletions\": 4,\n+          \"patch\": \"@@ -182,5 +182,12 @@\\n   let tgHomeDash = null;\\n   let tgReferralUi = null;\\n+  let tgLiveChat = null;\\n   let pendingHashApplied = false;\\n+  let sortMode = 'default';\\n+  let autoPlayEnabled = true;\\n+  let isCheckingHealth = false;\\n+  const streamHealthMap = new Map();\\n+  let streamStatusSeeded = false;\\n+  const AUTO_PLAY_KEY = 'admxtv_tg_autoplay_v1';\\n \\n   // Firebase + Streak state\\n@@ -621,4 +628,5 @@\\n     storageSet(STORAGE_KEYS.favs, JSON.stringify(favorites));\\n     updateFavMetrics();\\n+    updateWebCategoryCounts();\\n     renderPopular();\\n     renderChannels();\\n@@ -638,4 +646,5 @@\\n     storageSet(STORAGE_KEYS.recent, JSON.stringify(recentHistory));\\n     updateResumeButton();\\n+    updateWebCategoryCounts();\\n     renderSaved();\\n   }\\n@@ -725,10 +734,25 @@\\n     const logoBox = makeLogoBox(ch);\\n \\n+    const health = streamHealthMap.get(ch.url) || '';\\n+    const isHd = /\\\\b(hd|fhd|1080p?|4k|uhd)\\\\b/i.test(String(ch.name || ''));\\n+    if (isHd) {\\n+      const hdTag = document.createElement('span');\\n+      hdTag.className = 'ch-hd-badge';\\n+      hdTag.textContent = /\\\\b(4k|uhd)\\\\b/i.test(String(ch.name || '')) ? '4K' : 'HD';\\n+      card.appendChild(hdTag);\\n+    }\\n+\\n     const title = document.createElement('b');\\n     title.textContent = ch.name;\\n \\n     const pill = document.createElement('span');\\n-    pill.className = 'status';\\n... [420 more lines]\"\n+        },\n+        {\n+          \"path\": \"app/src/main/assets/web/TG/index.html\",\n+          \"status\": \"modified\",\n+          \"additions\": 208,\n+   \n... [diff truncated]"
+          "patch": ""
         },
         {
           "path": "public/data/status.json",
           "status": "modified",
           "additions": 80,
           "deletions": 80,
-          "patch": "@@ -1,4 +1,4 @@\n {\n-  \"generatedAt\": \"2027-01-02T12:36:45.955Z\",\n+  \"generatedAt\": \"2027-01-02T13:06:32.510Z\",\n   \"overallStatus\": \"operational\",\n   \"uptimePercent\": 100,\n@@ -10,5 +10,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 249\n+      \"latencyMs\": 171\n     },\n     {\n@@ -18,5 +18,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 243\n+      \"latencyMs\": 207\n     },\n     {\n@@ -26,5 +26,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 176\n+      \"latencyMs\": 118\n     },\n     {\n@@ -34,5 +34,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 202\n+      \"latencyMs\": 123\n     },\n     {\n@@ -42,5 +42,5 @@\n       \"status\": \"up\",\n       \"httpCode\": 200,\n-      \"latencyMs\": 154\n+      \"latencyMs\": 139\n     },\n     {\n@@ -50,5 +50,5 @@\n... [254 more lines]"
+          "patch": ""
         }
       ]
     },
@@ -1374,157 +1566,203 @@
           "patch": ""
         }
       ]
-    },
-    {
-      "sha": "f5bb29b9eaa4943b0f797adb5e56b3b763475a02",
-      "shortSha": "f5bb29b",
-      "author": "ABsUP",
-      "date": "2027-01-01T18:36:38Z",
-      "message": "chore(status): sync live traffic analytics, change logs & uptime (@ABsUP)",
-      "url": "https://github.com/ADMsHUB/IPTV/commit/f5bb29b9eaa4943b0f797adb5e56b3b763475a02",
-      "filesCount": 4,
-      "totalAdditions": 464,
-      "totalDeletions": 562,
-      "files": [
-        {
-          "path": "app/src/main/assets/web/data/change-logs.json",
-          "status": "modified",
-          "additions": 167,
-          "deletions": 216,
-          "patch": ""
-        },
-        {
-          "path": "app/src/main/assets/web/data/status.json",
-          "status": "modified",
-          "additions": 65,
-          "deletions": 65,
-          "patch": ""
-        },
-        {
-          "path": "public/data/change-logs.json",
-          "status": "modified",
-          "additions": 167,
-          "deletions": 216,
-          "patch": ""
-        },
-        {
-          "path": "public/data/status.json",
-          "status": "modified",
-          "additions": 65,
-          "deletions": 65,
-          "patch": ""
-        }
-      ]
-    },
-    {
-      "sha": "2aab3aef789fe0da7756ac6d2c86590ff253297c",
-      "shortSha": "2aab3ae",
-      "author": "ABsUP",
-      "date": "2027-01-01T14:42:40Z",
-      "message": "chore(stream-status): update live/offline/maintenance channel badges",
-      "url": "https://github.com/ADMsHUB/IPTV/commit/2aab3aef789fe0da7756ac6d2c86590ff253297c",
-      "filesCount": 2,
-      "totalAdditions": 1830,
-      "totalDeletions": 1830,
-      "files": [
-        {
-          "path": "app/src/main/assets/web/data/stream-status.json",
-          "status": "modified",
-          "additions": 915,
-          "deletions": 915,
-          "patch": ""
-        },
-        {
-          "path": "public/data/stream-status.json",
-          "status": "modified",
-          "additions": 915,
-          "deletions": 915,
-          "patch": ""
-        }
-      ]
-    },
-    {
-      "sha": "9e09313598805ce62dfe26e0c17aaed0846a6ce1",
-      "shortSha": "9e09313",
-      "author": "ABsUP",
-      "date": "2027-01-01T14:11:00Z",
-      "message": "chore(ai-knowledge): sync global zero-credit AI search index",
-      "url": "https://github.com/ADMsHUB/IPTV/commit/9e09313598805ce62dfe26e0c17aaed0846a6ce1",
-      "filesCount": 2,
-      "totalAdditions": 568,
-      "totalDeletions": 542,
-      "files": [
-        {
-          "path": "app/src/main/assets/web/data/ai-knowledge.json",
-          "status": "modified",
-          "additions": 284,
-          "deletions": 271,
-          "patch": ""
-        },
-        {
-          "path": "public/data/ai-knowledge.json",
-          "status": "modified",
-          "additions": 284,
-          "deletions": 271,
-          "patch": ""
-        }
-      ]
-    },
-    {
-      "sha": "8b227e78d1cfc6d954427cc0f7023bbc6f5dcdc6",
-      "shortSha": "8b227e7",
-      "author": "ABsUP",
-      "date": "2027-01-01T10:23:00Z",
-      "message": "chore(status): sync live traffic analytics, change logs & uptime (@ABsUP)",
-      "url": "https://github.com/ADMsHUB/IPTV/commit/8b227e78d1cfc6d954427cc0f7023bbc6f5dcdc6",
-      "filesCount": 4,
-      "totalAdditions": 570,
-      "totalDeletions": 654,
-      "files": [
-        {
-          "path": "app/src/main/assets/web/data/change-logs.json",
-          "status": "modified",
-          "additions": 225,
-          "deletions": 267,
-          "patch": ""
-        },
-        {
-          "path": "app/src/main/assets/web/data/status.json",
-          "status": "modified",
-          "additions": 60,
-          "deletions": 60,
-          "patch": ""
-        },
-        {
-          "path": "public/data/change-logs.json",
-          "status": "modified",
-          "additions": 225,
-          "deletions": 267,
-          "patch": ""
-        },
-        {
-          "path": "public/data/status.json",
-          "status": "modified",
-          "additions": 60,
-          "deletions": 60,
-          "patch": ""
-        }
-      ]
     }
   ],
   "workflowRuns": [
     {
-      "id": 53323326279,
+      "id": 53326815963,
+      "name": "🧬 ABxAG AUTHOR • @ABsUP • IDENTITY SYNC",
+      "displayTitle": "🧬 ABxAG AUTHOR • @ABsUP • IDENTITY SYNC",
+      "event": "push",
+      "status": "in_progress",
+      "conclusion": "in_progress",
+      "branch": "AB",
+      "headSha": "beb6e94",
+      "actor": "ABsUP",
+      "createdAt": "2027-01-02T16:45:17Z",
+      "updatedAt": "2027-01-02T16:45:39Z",
+      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53326815963"
+    },
+    {
+      "id": 53326815949,
+      "name": "📺 ADMxTV STREAM PULSE • AB",
+      "displayTitle": "📺 ADMxTV STREAM PULSE • AB",
+      "event": "push",
+      "status": "in_progress",
+      "conclusion": "in_progress",
+      "branch": "AB",
+      "headSha": "beb6e94",
+      "actor": "ABsUP",
+      "createdAt": "2027-01-02T16:45:17Z",
+      "updatedAt": "2027-01-02T16:45:20Z",
+      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53326815949"
+    },
+    {
+      "id": 53326815942,
       "name": "🔥 ABxAG FIREBASE • AB • HOSTING & RULES",
       "displayTitle": "🔥 ABxAG FIREBASE • AB • HOSTING & RULES",
       "event": "push",
       "status": "in_progress",
       "conclusion": "in_progress",
       "branch": "AB",
+      "headSha": "beb6e94",
+      "actor": "ABsUP",
+      "createdAt": "2027-01-02T16:45:17Z",
+      "updatedAt": "2027-01-02T16:45:20Z",
+      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53326815942"
+    },
+    {
+      "id": 53326815887,
+      "name": "🛸 ABxAG LIVE • @ABsUP • AB • axtv / ipxtv / ipstv",
+      "displayTitle": "🛸 ABxAG LIVE • @ABsUP • AB • axtv / ipxtv / ipstv",
+      "event": "push",
+      "status": "in_progress",
+      "conclusion": "in_progress",
+      "branch": "AB",
+      "headSha": "beb6e94",
+      "actor": "ABsUP",
+      "createdAt": "2027-01-02T16:45:17Z",
+      "updatedAt": "2027-01-02T16:45:41Z",
+      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53326815887"
+    },
+    {
+      "id": 53326815880,
+      "name": "🌍 ABxAG PAGES • AB • LIVE DEPLOYMENT",
+      "displayTitle": "🌍 ABxAG PAGES • AB • LIVE DEPLOYMENT",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "branch": "AB",
+      "headSha": "beb6e94",
+      "actor": "ABsUP",
+      "createdAt": "2027-01-02T16:45:17Z",
+      "updatedAt": "2027-01-02T16:45:43Z",
+      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53326815880"
+    },
+    {
+      "id": 53326815825,
+      "name": "📡 ABxAG TELEMETRY • AB • ENDPOINT PULSE",
+      "displayTitle": "📡 ABxAG TELEMETRY • AB • ENDPOINT PULSE",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "branch": "AB",
+      "headSha": "beb6e94",
+      "actor": "ABsUP",
+      "createdAt": "2027-01-02T16:45:17Z",
+      "updatedAt": "2027-01-02T16:45:37Z",
+      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53326815825"
+    },
+    {
+      "id": 53326815806,
+      "name": "🗺️ ADMxTV ROADMAP SYNC • AB",
+      "displayTitle": "🗺️ ADMxTV ROADMAP SYNC • AB",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "branch": "AB",
+      "headSha": "beb6e94",
+      "actor": "ABsUP",
+      "createdAt": "2027-01-02T16:45:17Z",
+      "updatedAt": "2027-01-02T16:45:31Z",
+      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53326815806"
+    },
+    {
+      "id": 53326815797,
+      "name": "📄 PAGES REBUILD • AB • axtv.pages.dev",
+      "displayTitle": "📄 PAGES REBUILD • AB • axtv.pages.dev",
+      "event": "push",
+      "status": "in_progress",
+      "conclusion": "in_progress",
+      "branch": "AB",
+      "headSha": "beb6e94",
+      "actor": "ABsUP",
+      "createdAt": "2027-01-02T16:45:17Z",
+      "updatedAt": "2027-01-02T16:45:20Z",
+      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53326815797"
+    },
+    {
+      "id": 53326813994,
+      "name": ".github/workflows/firebase-hosting-preview.yml",
+      "displayTitle": "feat(auth): enhance user profile avatar loading and styling",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "branch": "AB",
+      "headSha": "beb6e94",
+      "actor": "ABsUP",
+      "createdAt": "2027-01-02T16:45:16Z",
+      "updatedAt": "2027-01-02T16:45:16Z",
+      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53326813994"
+    },
+    {
+      "id": 53326812252,
+      "name": ".github/workflows/firebase-hosting.yml",
+      "displayTitle": "feat(auth): enhance user profile avatar loading and styling",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "branch": "AB",
+      "headSha": "beb6e94",
+      "actor": "ABsUP",
+      "createdAt": "2027-01-02T16:45:15Z",
+      "updatedAt": "2027-01-02T16:45:15Z",
+      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53326812252"
+    },
+    {
+      "id": 53323969259,
+      "name": "🛸 ABxAG LIVE • @ABsUP • AB • axtv / ipxtv / ipstv",
+      "displayTitle": "🛸 ABxAG LIVE • @ABsUP • AB • axtv / ipxtv / ipstv",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "failure",
+      "branch": "AB",
+      "headSha": "cccb92b",
+      "actor": "ABsUP",
+      "createdAt": "2027-01-02T16:21:51Z",
+      "updatedAt": "2027-01-02T16:22:28Z",
+      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53323969259"
+    },
+    {
+      "id": 53323883778,
+      "name": ".github/workflows/firebase-hosting.yml",
+      "displayTitle": "feat(ui): migrate profile tab to header and update account UI",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "branch": "AB",
+      "headSha": "c6fbc42",
+      "actor": "ABsUP",
+      "createdAt": "2027-01-02T16:21:09Z",
+      "updatedAt": "2027-01-02T16:21:09Z",
+      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53323883778"
+    },
+    {
+      "id": 53323882515,
+      "name": ".github/workflows/firebase-hosting-preview.yml",
+      "displayTitle": "feat(ui): migrate profile tab to header and update account UI",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "branch": "AB",
+      "headSha": "c6fbc42",
+      "actor": "ABsUP",
+      "createdAt": "2027-01-02T16:21:08Z",
+      "updatedAt": "2027-01-02T16:21:08Z",
+      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53323882515"
+    },
+    {
+      "id": 53323326279,
+      "name": "🔥 ABxAG FIREBASE • AB • HOSTING & RULES",
+      "displayTitle": "🔥 ABxAG FIREBASE • AB • HOSTING & RULES",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "branch": "AB",
       "headSha": "c6fbc42",
       "actor": "ABsUP",
       "createdAt": "2027-01-02T16:16:35Z",
-      "updatedAt": "2027-01-02T16:16:38Z",
+      "updatedAt": "2027-01-02T16:17:07Z",
       "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53323326279"
     },
     {
@@ -1532,13 +1770,13 @@
       "name": "📄 PAGES REBUILD • AB • axtv.pages.dev",
       "displayTitle": "📄 PAGES REBUILD • AB • axtv.pages.dev",
       "event": "push",
-      "status": "in_progress",
-      "conclusion": "in_progress",
+      "status": "completed",
+      "conclusion": "success",
       "branch": "AB",
       "headSha": "c6fbc42",
       "actor": "ABsUP",
       "createdAt": "2027-01-02T16:16:35Z",
-      "updatedAt": "2027-01-02T16:16:38Z",
+      "updatedAt": "2027-01-02T16:17:08Z",
       "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53323326229"
     },
     {
@@ -1574,13 +1812,13 @@
       "name": "📡 ABxAG TELEMETRY • AB • ENDPOINT PULSE",
       "displayTitle": "📡 ABxAG TELEMETRY • AB • ENDPOINT PULSE",
       "event": "push",
-      "status": "pending",
-      "conclusion": "in_progress",
+      "status": "completed",
+      "conclusion": "success",
       "branch": "AB",
       "headSha": "c6fbc42",
       "actor": "ABsUP",
       "createdAt": "2027-01-02T16:16:35Z",
-      "updatedAt": "2027-01-02T16:16:36Z",
+      "updatedAt": "2027-01-02T16:17:35Z",
       "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53323326187"
     },
     {
@@ -1588,13 +1826,13 @@
       "name": "🌍 ABxAG PAGES • AB • LIVE DEPLOYMENT",
       "displayTitle": "🌍 ABxAG PAGES • AB • LIVE DEPLOYMENT",
       "event": "push",
-      "status": "in_progress",
-      "conclusion": "in_progress",
+      "status": "completed",
+      "conclusion": "success",
       "branch": "AB",
       "headSha": "c6fbc42",
       "actor": "ABsUP",
       "createdAt": "2027-01-02T16:16:35Z",
-      "updatedAt": "2027-01-02T16:16:59Z",
+      "updatedAt": "2027-01-02T16:17:15Z",
       "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53323326142"
     },
     {
@@ -1602,196 +1840,14 @@
       "name": "🛸 ABxAG LIVE • @ABsUP • AB • axtv / ipxtv / ipstv",
       "displayTitle": "🛸 ABxAG LIVE • @ABsUP • AB • axtv / ipxtv / ipstv",
       "event": "push",
-      "status": "in_progress",
-      "conclusion": "in_progress",
+      "status": "completed",
+      "conclusion": "failure",
       "branch": "AB",
       "headSha": "c6fbc42",
       "actor": "ABsUP",
       "createdAt": "2027-01-02T16:16:35Z",
-      "updatedAt": "2027-01-02T16:16:55Z",
+      "updatedAt": "2027-01-02T16:21:44Z",
       "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53323326140"
-    },
-    {
-      "id": 53323326103,
-      "name": "📺 ADMxTV STREAM PULSE • AB",
-      "displayTitle": "📺 ADMxTV STREAM PULSE • AB",
-      "event": "push",
-      "status": "in_progress",
-      "conclusion": "in_progress",
-      "branch": "AB",
-      "headSha": "c6fbc42",
-      "actor": "ABsUP",
-      "createdAt": "2027-01-02T16:16:35Z",
-      "updatedAt": "2027-01-02T16:16:38Z",
-      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53323326103"
-    },
-    {
-      "id": 53323324438,
-      "name": ".github/workflows/firebase-hosting-preview.yml",
-      "displayTitle": "feat(ui): migrate profile tab to header and update account UI",
-      "event": "push",
-      "status": "completed",
-      "conclusion": "failure",
-      "branch": "AB",
-      "headSha": "c6fbc42",
-      "actor": "ABsUP",
-      "createdAt": "2027-01-02T16:16:34Z",
-      "updatedAt": "2027-01-02T16:16:34Z",
-      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53323324438"
-    },
-    {
-      "id": 53323323092,
-      "name": ".github/workflows/firebase-hosting.yml",
-      "displayTitle": "feat(ui): migrate profile tab to header and update account UI",
-      "event": "push",
-      "status": "completed",
-      "conclusion": "failure",
-      "branch": "AB",
-      "headSha": "c6fbc42",
-      "actor": "ABsUP",
-      "createdAt": "2027-01-02T16:16:33Z",
-      "updatedAt": "2027-01-02T16:16:33Z",
-      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53323323092"
-    },
-    {
-      "id": 53310846455,
-      "name": "📄 PAGES REBUILD • AB • axtv.pages.dev",
-      "displayTitle": "📄 PAGES REBUILD • AB • axtv.pages.dev",
-      "event": "push",
-      "status": "completed",
-      "conclusion": "success",
-      "branch": "AB",
-      "headSha": "4078f48",
-      "actor": "ABsUP",
-      "createdAt": "2027-01-02T14:30:23Z",
-      "updatedAt": "2027-01-02T14:30:56Z",
-      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53310846455"
-    },
-    {
-      "id": 53310846435,
-      "name": "🗺️ ADMxTV ROADMAP SYNC • AB",
-      "displayTitle": "🗺️ ADMxTV ROADMAP SYNC • AB",
-      "event": "push",
-      "status": "completed",
-      "conclusion": "failure",
-      "branch": "AB",
-      "headSha": "4078f48",
-      "actor": "ABsUP",
-      "createdAt": "2027-01-02T14:30:23Z",
-      "updatedAt": "2027-01-02T14:30:41Z",
-      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53310846435"
-    },
-    {
-      "id": 53310846249,
-      "name": "🛸 ABxAG LIVE • @ABsUP • AB • axtv / ipxtv / ipstv",
-      "displayTitle": "🛸 ABxAG LIVE • @ABsUP • AB • axtv / ipxtv / ipstv",
-      "event": "push",
-      "status": "completed",
-      "conclusion": "success",
-      "branch": "AB",
-      "headSha": "4078f48",
-      "actor": "ABsUP",
-      "createdAt": "2027-01-02T14:30:23Z",
-      "updatedAt": "2027-01-02T14:31:47Z",
-      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53310846249"
-    },
-    {
-      "id": 53310846244,
-      "name": "🔥 ABxAG FIREBASE • AB • HOSTING & RULES",
-      "displayTitle": "🔥 ABxAG FIREBASE • AB • HOSTING & RULES",
-      "event": "push",
-      "status": "completed",
-      "conclusion": "success",
-      "branch": "AB",
-      "headSha": "4078f48",
-      "actor": "ABsUP",
-      "createdAt": "2027-01-02T14:30:23Z",
-      "updatedAt": "2027-01-02T14:30:50Z",
-      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53310846244"
-    },
-    {
-      "id": 53310846198,
-      "name": "📡 ABxAG TELEMETRY • AB • ENDPOINT PULSE",
-      "displayTitle": "📡 ABxAG TELEMETRY • AB • ENDPOINT PULSE",
-      "event": "push",
-      "status": "completed",
-      "conclusion": "success",
-      "branch": "AB",
-      "headSha": "4078f48",
-      "actor": "ABsUP",
-      "createdAt": "2027-01-02T14:30:23Z",
-      "updatedAt": "2027-01-02T14:31:04Z",
-      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53310846198"
-    },
-    {
-      "id": 53310846185,
-      "name": "📺 ADMxTV STREAM PULSE • AB",
-      "displayTitle": "📺 ADMxTV STREAM PULSE • AB",
-      "event": "push",
-      "status": "completed",
-      "conclusion": "success",
-      "branch": "AB",
-      "headSha": "4078f48",
-      "actor": "ABsUP",
-      "createdAt": "2027-01-02T14:30:23Z",
-      "updatedAt": "2027-01-02T14:31:06Z",
-      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53310846185"
-    },
-    {
-      "id": 53310846134,
-      "name": "🌍 ABxAG PAGES • AB • LIVE DEPLOYMENT",
-      "displayTitle": "🌍 ABxAG PAGES • AB • LIVE DEPLOYMENT",
-      "event": "push",
-      "status": "completed",
-      "conclusion": "success",
-      "branch": "AB",
-      "headSha": "4078f48",
-      "actor": "ABsUP",
-      "createdAt": "2027-01-02T14:30:23Z",
-      "updatedAt": "2027-01-02T14:31:25Z",
-      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53310846134"
-    },
-    {
-      "id": 53310846112,
-      "name": "🧬 ABxAG AUTHOR • @ABsUP • IDENTITY SYNC",
-      "displayTitle": "🧬 ABxAG AUTHOR • @ABsUP • IDENTITY SYNC",
-      "event": "push",
-      "status": "completed",
-      "conclusion": "success",
-      "branch": "AB",
-      "headSha": "4078f48",
-      "actor": "ABsUP",
-      "createdAt": "2027-01-02T14:30:23Z",
-      "updatedAt": "2027-01-02T14:30:43Z",
-      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53310846112"
-    },
-    {
-      "id": 53310844214,
-      "name": ".github/workflows/firebase-hosting.yml",
-      "displayTitle": "feat(player): add slide-up suggested channels shelf for web/TG player",
-      "event": "push",
-      "status": "completed",
-      "conclusion": "failure",
-      "branch": "AB",
-      "headSha": "4078f48",
-      "actor": "ABsUP",
-      "createdAt": "2027-01-02T14:30:22Z",
-      "updatedAt": "2027-01-02T14:30:22Z",
-      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53310844214"
-    },
-    {
-      "id": 53310842779,
-      "name": ".github/workflows/firebase-hosting-preview.yml",
-      "displayTitle": "feat(player): add slide-up suggested channels shelf for web/TG player",
-      "event": "push",
-      "status": "completed",
-      "conclusion": "failure",
-      "branch": "AB",
-      "headSha": "4078f48",
-      "actor": "ABsUP",
-      "createdAt": "2027-01-02T14:30:22Z",
-      "updatedAt": "2027-01-02T14:30:22Z",
-      "url": "https://github.com/ADMsHUB/IPTV/actions/runs/53310842779"
     }
   ],
   "probeTransitions": [
@@ -2154,56 +2210,64 @@
       "target": "Playlist Health Probe",
       "detail": "Live: 205 (was 211), Maintenance: 20, Offline: 195",
       "timestamp": "2027-01-02T14:30:52.169Z"
+    },
+    {
+      "id": "stream_sum_1798908347977",
+      "kind": "stream_health",
+      "severity": "info",
+      "target": "Playlist Health Probe",
+      "detail": "Live: 214 (was 205), Maintenance: 13, Offline: 193",
+      "timestamp": "2027-01-02T16:17:14.896Z"
     }
   ],
   "snapshotBaseline": {
     "endpoints": {
       "gh_home": {
         "status": "up",
-        "latencyMs": 213,
+        "latencyMs": 243,
         "httpCode": 200
       },
       "gh_web": {
         "status": "up",
-        "latencyMs": 180,
+        "latencyMs": 135,
         "httpCode": 200
       },
       "gh_apps": {
         "status": "up",
-        "latencyMs": 141,
+        "latencyMs": 330,
         "httpCode": 200
       },
       "gh_roadmap": {
         "status": "up",
-        "latencyMs": 155,
+        "latencyMs": 178,
         "httpCode": 200
       },
       "gh_status": {
         "status": "up",
-        "latencyMs": 258,
+        "latencyMs": 184,
         "httpCode": 200
       },
       "fb_home": {
         "status": "up",
-        "latencyMs": 187,
+        "latencyMs": 91,
         "httpCode": 200
       },
       "gh_api": {
         "status": "up",
-        "latencyMs": 333,
+        "latencyMs": 248,
         "httpCode": 200
       },
       "hls_proxy": {
         "status": "up",
-        "latencyMs": 140,
+        "latencyMs": 118,
         "httpCode": 400
       }
     },
     "streamSummary": {
       "total": 420,
-      "live": 205,
-      "offline": 195,
-      "maintenance": 20
+      "live": 214,
+      "offline": 193,
+      "maintenance": 13
     }
   },
   "siteBaseline": [
@@ -2229,7 +2293,7 @@
       "route": "/WEB/",
       "rel": "WEB/index.html",
       "bytes": 71625,
-      "sha256Prefix": "c1f0ae2a366247d6"
+      "sha256Prefix": "58aff5275cd274c6"
     },
     {
       "route": "/ADsWEB/",
@@ -2240,14 +2304,14 @@
     {
       "route": "/app.js",
       "rel": "app.js",
-      "bytes": 363876,
-      "sha256Prefix": "a2ff51437cacddef"
+      "bytes": 365410,
+      "sha256Prefix": "a3427a035e25ba10"
     },
     {
       "route": "/styles.css",
       "rel": "styles.css",
-      "bytes": 142000,
-      "sha256Prefix": "65e7a0faca6a5c4a"
+      "bytes": 142967,
+      "sha256Prefix": "71d20b41541e9aa5"
     },
     {
       "route": "/APPs/",
