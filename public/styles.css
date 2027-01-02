@@ -302,15 +302,30 @@ html, body {
   padding: 5px 12px 5px 6px;
 }
 .header-btn.cloud-btn.synced {
-  color: #d1fae5;
-  border-color: rgba(22, 199, 132, 0.52);
-  background: rgba(22, 199, 132, 0.14);
-}
-.header-btn.cloud-btn.active-profile-tab {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 2px;
+  border-radius: 50%;
+  justify-content: center;
+  gap: 0;
   color: #fff;
-  background: linear-gradient(135deg, #078cff, #6631ff);
-  border-color: rgba(56, 214, 255, 0.72);
-  box-shadow: 0 0 20px rgba(22, 123, 255, 0.45);
+  border: 2px solid rgba(34, 211, 238, 0.72);
+  background: rgba(15, 23, 48, 0.92);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.24);
+}
+.header-btn.cloud-btn.synced:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.28), 0 0 16px rgba(34, 211, 238, 0.36);
+}
+.header-btn.cloud-btn.synced #cloudSyncLabel {
+  display: none;
+}
+.header-btn.cloud-btn.synced.active-profile-tab {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(7, 140, 255, 0.42), rgba(102, 49, 255, 0.42));
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(7, 140, 255, 0.45), 0 0 20px rgba(56, 214, 255, 0.55);
 }
 .cloud-avatar-dot {
   position: relative;
@@ -324,6 +339,25 @@ html, body {
   font-size: 11px;
   flex-shrink: 0;
 }
+.header-btn.cloud-btn.synced .cloud-avatar-dot {
+  width: 100%;
+  height: 100%;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #078cff, #6631ff);
+}
+.cloud-avatar-initial {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: #fff;
+  user-select: none;
+}
 .cloud-avatar-dot img {
   width: 100%;
   height: 100%;
@@ -335,8 +369,8 @@ html, body {
   position: absolute;
   right: -1px;
   bottom: -1px;
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--live);
   border: 1.5px solid #070b1c;
@@ -348,6 +382,12 @@ html, body {
   .hide-sm, .header-badge, .logo-sub { display: none; }
   .header-container { padding: 8px 12px; gap: 6px; }
   .header-btn { padding: 6px 10px; min-height: 36px; }
+  .header-btn.cloud-btn.synced {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    padding: 2px;
+  }
 }
 
 /* Main Layout Container */

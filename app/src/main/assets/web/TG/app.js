@@ -559,6 +559,7 @@
       const img = document.createElement('img');
       img.src = safePhoto;
       img.alt = String(name || 'User');
+      img.referrerPolicy = 'no-referrer';
       img.onerror = () => { el.textContent = letter; };
       el.appendChild(img);
     } else {
@@ -3136,13 +3137,16 @@
       : getCachedTgUserForId(liveTgId);
 
     const activeTgInfo = getActiveTelegramUser();
+    const providerPhoto = Array.isArray(user.providerData)
+      ? (user.providerData.map((p) => p && p.photoURL).find(Boolean) || '')
+      : '';
     showVerifiedUser({
       uid: user.uid,
       telegramId: liveTgId || (tgUserMeta && tgUserMeta.telegramId) || '',
       username: (tgUserMeta && tgUserMeta.username) || (activeTgInfo && activeTgInfo.username) || '',
       firstName: user.displayName || (tgUserMeta && tgUserMeta.firstName) || (activeTgInfo && activeTgInfo.first_name) || user.email || 'Member',
       lastName: (tgUserMeta && tgUserMeta.lastName) || (activeTgInfo && activeTgInfo.last_name) || '',
-      photoUrl: user.photoURL || (tgUserMeta && tgUserMeta.photoUrl) || (activeTgInfo && activeTgInfo.photo_url) || '',
+      photoUrl: user.photoURL || providerPhoto || (tgUserMeta && tgUserMeta.photoUrl) || (activeTgInfo && activeTgInfo.photo_url) || '',
     }, 'SYNCED');
 
     if (fbDb && fsMod) {

@@ -1692,16 +1692,33 @@ body.tg-web-unified {
 }
 
 .header-btn.cloud-btn.synced {
-  color: #d1fae5;
-  border-color: rgba(22, 199, 132, 0.52);
-  background: rgba(22, 199, 132, 0.14);
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 2px;
+  border-radius: 50%;
+  justify-content: center;
+  gap: 0;
+  color: #fff;
+  border: 2px solid rgba(34, 211, 238, 0.72);
+  background: rgba(15, 23, 48, 0.92);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.24);
 }
 
-.header-btn.cloud-btn.active-profile-tab {
+.header-btn.cloud-btn.synced:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.28), 0 0 16px rgba(34, 211, 238, 0.36);
+}
+
+.header-btn.cloud-btn.synced #headerAccountLabel {
+  display: none;
+}
+
+.header-btn.cloud-btn.synced.active-profile-tab {
   color: #fff;
-  background: linear-gradient(135deg, #078cff, #6631ff);
-  border-color: rgba(56, 214, 255, 0.72);
-  box-shadow: 0 0 20px rgba(22, 123, 255, 0.45);
+  background: linear-gradient(135deg, rgba(7, 140, 255, 0.42), rgba(102, 49, 255, 0.42));
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(7, 140, 255, 0.45), 0 0 20px rgba(56, 214, 255, 0.55);
 }
 
 .cloud-avatar-dot {
@@ -1717,6 +1734,12 @@ body.tg-web-unified {
   flex-shrink: 0;
 }
 
+.header-btn.cloud-btn.synced .cloud-avatar-dot {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #078cff, #6631ff);
+}
+
 .cloud-avatar-inner {
   width: 100%;
   height: 100%;
@@ -1726,6 +1749,11 @@ body.tg-web-unified {
   place-items: center;
   font-size: 11px;
   font-weight: 800;
+  color: #fff;
+}
+
+.header-btn.cloud-btn.synced .cloud-avatar-inner {
+  font-size: 13px;
 }
 
 .cloud-avatar-inner svg {
@@ -1737,14 +1765,15 @@ body.tg-web-unified {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
 .sync-indicator-dot {
   position: absolute;
   right: -1px;
   bottom: -1px;
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--live);
   border: 1.5px solid #070b1c;
@@ -1763,6 +1792,16 @@ body.tg-web-unified {
   .header-btn.icon-circle { width: 34px; }
   .header-btn.cloud-btn { padding: 3px 8px 3px 4px; }
   .cloud-avatar-dot { width: 22px; height: 22px; }
+  .header-btn.cloud-btn.synced {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    padding: 2px;
+  }
+  .header-btn.cloud-btn.synced .cloud-avatar-dot {
+    width: 100%;
+    height: 100%;
+  }
 }
 
 .glass-panel {

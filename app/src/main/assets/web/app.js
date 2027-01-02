@@ -1656,6 +1656,66 @@ async function computeFavoriteDocId(channelName) {
   return `fav_${hex}`;
 }
 
+function getWebUserAvatarMeta(user) {
+  if (!user) return { photoUrl: '', initial: '' };
+  const candidates = [
+    user.photoURL,
+    ...(Array.isArray(user.providerData) ? user.providerData.map((p) => p && p.photoURL) : []),
+  ];
+  const photoUrl = candidates
+    .map((v) => String(v || '').trim())
+    .find((v) => /^https?:\/\//i.test(v) || /^data:image\//i.test(v)) || '';
+  const displaySeed = String(user.displayName || user.email || user.uid || 'M').trim();
+  const initial = displaySeed.charAt(0).toUpperCase() || 'M';
+  return { photoUrl, initial };
+}
+
+function renderWebHeaderAvatar(avatarDot, user, accountLabel) {
+  if (!avatarDot) return;
+  const isSignedIn = Boolean(user);
+  const { photoUrl, initial } = getWebUserAvatarMeta(user);
+  const existingImg = avatarDot.querySelector('img');
+  const existingInitial = avatarDot.querySelector('.cloud-avatar-initial');
+  const existingIco = avatarDot.querySelector('i.fa-user');
+
+  const showInitialFallback = () => {
+    if (existingIco) existingIco.remove();
+    const curImg = avatarDot.querySelector('img');
+    if (curImg) curImg.remove();
+    let span = avatarDot.querySelector('.cloud-avatar-initial');
+    if (!span) {
+      span = document.createElement('span');
+      span.className = 'cloud-avatar-initial';
+      avatarDot.prepend(span);
+    }
+    span.textContent = initial || 'M';
+  };
+
+  if (isSignedIn && photoUrl) {
+    if (existingIco) existingIco.remove();
+    if (existingInitial) existingInitial.remove();
+    if (!existingImg || existingImg.getAttribute('src') !== photoUrl) {
+      if (existingImg) existingImg.remove();
+      const img = document.createElement('img');
+      img.src = photoUrl;
+      img.alt = accountLabel || 'Profile';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = showInitialFallback;
+      avatarDot.prepend(img);
+    }
+  } else if (isSignedIn) {
+    showInitialFallback();
+  } else {
+    if (existingImg) existingImg.remove();
+    if (existingInitial) existingInitial.remove();
+    if (!existingIco) {
+      const ico = document.createElement('i');
+      ico.className = 'fas fa-user';
+      avatarDot.prepend(ico);
+    }
+  }
+}
+
 function updateCloudSyncUi() {
   const headerBtn = document.getElementById('cloudSyncBtn');
   const headerLabel = document.getElementById('cloudSyncLabel');
@@ -1679,37 +1739,7 @@ function updateCloudSyncUi() {
     headerBtn.setAttribute('aria-label', isSignedIn ? 'Profile' : 'Login');
 
     if (indicatorDot) indicatorDot.hidden = !isSignedIn;
-    if (avatarDot) {
-      const safePhoto = fbUser && fbUser.photoURL ? String(fbUser.photoURL).trim() : '';
-      const existingImg = avatarDot.querySelector('img');
-      const existingIco = avatarDot.querySelector('i.fa-user');
-      if (isSignedIn && safePhoto && /^https?:\/\//i.test(safePhoto)) {
-        if (existingIco) existingIco.remove();
-        if (!existingImg || existingImg.getAttribute('src') !== safePhoto) {
-          if (existingImg) existingImg.remove();
-          const img = document.createElement('img');
-          img.src = safePhoto;
-          img.alt = accountLabel || 'Profile';
-          img.referrerPolicy = 'no-referrer';
-          img.onerror = () => {
-            img.remove();
-            if (!avatarDot.querySelector('i.fa-user')) {
-              const fallbackIco = document.createElement('i');
-              fallbackIco.className = 'fas fa-user';
-              avatarDot.prepend(fallbackIco);
-            }
-          };
-          avatarDot.prepend(img);
-        }
-      } else {
-        if (existingImg) existingImg.remove();
-        if (!existingIco) {
-          const ico = document.createElement('i');
-          ico.className = 'fas fa-user';
-          avatarDot.prepend(ico);
-        }
-      }
-    }
+    renderWebHeaderAvatar(avatarDot, fbUser, accountLabel);
   }
 
   updateFavoritesCountUi();
@@ -9256,13 +9286,16 @@ function initWebFiveTabShell() {
     const activeUser = (typeof fbUser !== 'undefined' && fbUser) || window.__ADMXTV_FB_USER__ || null;
     const headerBtn = document.getElementById('cloudSyncBtn');
     const headerLabel = document.getElementById('cloudSyncLabel');
+    const avatarDot = document.getElementById('cloudAvatarDot');
     const indicatorDot = document.getElementById('cloudIndicatorDot');
     const curWebTab = document.body.getAttribute('data-web-tab') || 'live';
+    const accountLabel = activeUser ? (activeUser.displayName || activeUser.email || 'Member') : '';
     if (headerBtn && headerLabel) {
       headerBtn.classList.toggle('synced', Boolean(activeUser));
       headerBtn.classList.toggle('active-profile-tab', Boolean(activeUser) && curWebTab === 'profile');
       headerLabel.textContent = activeUser ? 'Profile' : 'Login';
       if (indicatorDot) indicatorDot.hidden = !activeUser;
+      renderWebHeaderAvatar(avatarDot, activeUser, accountLabel);
     }
 
     const pName = document.getElementById('webProfileName');
@@ -9273,14 +9306,25 @@ function initWebFiveTabShell() {
     const rewardsAuthBtn = document.getElementById('webRewardsAuthBtn');
     if (activeUser) {
       const display = activeUser.displayName || activeUser.email || 'Member';
+      const { photoUrl, initial } = getWebUserAvatarMeta(activeUser);
       if (pName) pName.textContent = display;
       if (pSub) pSub.textContent = activeUser.email || `Synced · ${String(activeUser.uid || '').slice(0, 14)}`;
       if (pBadge) {
         pBadge.textContent = 'SYNCED';
         pBadge.className = 'web-status-pill';
       }
-      if (pAvatar && activeUser.photoURL) {
-        pAvatar.innerHTML = `<img src="${escapeHtml(activeUser.photoURL)}" alt="${escapeHtml(display)}">`;
+      if (pAvatar) {
+        pAvatar.textContent = '';
+        if (photoUrl) {
+          const pImg = document.createElement('img');
+          pImg.src = photoUrl;
+          pImg.alt = display;
+          pImg.referrerPolicy = 'no-referrer';
+          pImg.onerror = () => { pAvatar.textContent = initial; };
+          pAvatar.appendChild(pImg);
+        } else {
+          pAvatar.textContent = initial;
+        }
       }
       if (pSyncBtn) pSyncBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Sign Out';
       if (rewardsAuthBtn) rewardsAuthBtn.innerHTML = '<i class="fas fa-user"></i> Open Profile';

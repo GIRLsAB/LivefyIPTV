@@ -309,8 +309,11 @@ test('/TG/ Telegram Mini App uses @ABsUP design with live TV, streak, auth, zero
   const webJs = fs.readFileSync(path.resolve('public/app.js'), 'utf8');
   assert.ok(webHtml.includes('id="webBottomNav"'), 'WEB/index.html must include floating bottom nav');
   assert.equal(webHtml.includes('data-web-tab="profile"'), false, 'WEB/index.html bottom nav must omit Profile tab');
-  assert.equal(tgHtml.includes('data-page="profile">'), false, 'TG/index.html bottom nav must omit Profile tab');
+  assert.equal(tgHtml.includes('class="nav" data-page="profile"'), false, 'TG/index.html bottom nav must omit Profile tab');
   assert.ok(webJs.includes("headerLabel.textContent = isSignedIn ? 'Profile' : 'Login'"), 'app.js must show Login when logged out and Profile when logged in');
+  assert.ok(webCss.includes('.header-btn.cloud-btn.synced #cloudSyncLabel') && webCss.includes('display: none;'), 'styles.css must hide Profile label so logged-in user photo shows at top-right');
+  assert.ok(tgCss.includes('.header-btn.cloud-btn.synced #headerAccountLabel') && tgCss.includes('border-radius: 50%;'), 'TG/styles.css must transform signed-in header button into circular user photo button');
+  assert.ok(webJs.includes('renderWebHeaderAvatar'), 'app.js must render circular user photo/initial in header avatar');
   assert.equal(webHtml.includes('class="top-nav-pills"'), false, 'WEB/index.html must use bottom tabs only (no top-nav-pills)');
   assert.ok(webHtml.includes('id="minimalPlayerToggle"'), 'WEB/index.html Settings must include Minimal Player Mode toggle');
   assert.ok(webHtml.includes('id="webRewardsView"') && webHtml.includes('id="webProfileView"'), 'WEB/index.html must include Rewards and Profile tab views');
