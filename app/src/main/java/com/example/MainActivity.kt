@@ -18,6 +18,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,8 +38,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.graphics.Brush
+import coil.compose.AsyncImage
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -112,6 +117,7 @@ import com.example.ui.components.InAppShowReminderBanner
 import com.example.ui.components.LiveTranslationSheet
 import com.example.ui.components.NativePlayerStage
 import com.example.ui.components.NowPlayingBroadcastBar
+import com.example.ui.components.ProfileAccountDialog
 import com.example.ui.components.SleepTimerDialog
 import com.example.ui.components.VideoAnalyzerSheet
 import com.example.ui.components.WebSuiteView
@@ -364,10 +370,20 @@ private fun ADMxTVMainScreen(
     var isStreakModalOpen by remember { mutableStateOf(false) }
     var isAdminConsoleOpen by remember { mutableStateOf(false) }
     var isGuestPromptOpen by remember { mutableStateOf(false) }
+    var isProfileDialogOpen by remember { mutableStateOf(false) }
     var isAppForeground by remember { mutableStateOf(true) }
 
     val activeFirebaseUser = remember(isSignedIn, userEmail) {
         if (FirebaseApp.getApps(context).isNotEmpty()) Firebase.auth.currentUser else null
+    }
+    val userPhotoUrl = remember(activeFirebaseUser, isSignedIn) {
+        activeFirebaseUser?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
+            ?: activeFirebaseUser?.providerData?.firstNotNullOfOrNull { it?.photoUrl?.toString()?.takeIf { url -> url.isNotBlank() } }
+    }
+    val userDisplayName = remember(activeFirebaseUser, userEmail) {
+        activeFirebaseUser?.displayName?.takeIf { it.isNotBlank() }
+            ?: userEmail?.takeIf { it.isNotBlank() }
+            ?: "Member"
     }
 
     LaunchedEffect(Unit) {
@@ -611,10 +627,20 @@ private fun ADMxTVMainScreen(
                         sleepRemainingSec = uiState.sleepRemainingSec,
                         streakCount = streakUiState.streak?.currentStreak ?: 0,
                         isAdFreeActive = streakUiState.entitlement.active && streakUiState.entitlement.expiresAtMs > System.currentTimeMillis(),
+                        isSignedIn = isSignedIn,
+                        userDisplayName = userDisplayName,
+                        userPhotoUrl = userPhotoUrl,
                         onModeChange = viewModel::setExperienceMode,
                         onOpenStreak = { isStreakModalOpen = true },
                         onOpenTimer = { viewModel.setSleepTimerOpen(true) },
-                        onOpenAddSettings = { viewModel.setAddSettingsOpen(true) }
+                        onOpenAddSettings = { viewModel.setAddSettingsOpen(true) },
+                        onProfileOrSignInClick = {
+                            if (isSignedIn) {
+                                isProfileDialogOpen = true
+                            } else {
+                                onSignIn()
+                            }
+                        }
                     )
                     val pendingUpdate = uiState.availableUpdate
                     if (pendingUpdate != null && !uiState.isUpdateBannerDismissed) {
@@ -1076,6 +1102,24 @@ private fun ADMxTVMainScreen(
         )
     }
 
+    if (isProfileDialogOpen && isSignedIn) {
+        ProfileAccountDialog(
+            displayName = userDisplayName,
+            subtitle = userEmail ?: activeFirebaseUser?.email ?: "Synced across devices",
+            photoUrl = userPhotoUrl,
+            favoritesCount = uiState.favorites.size,
+            streakDays = streakUiState.streak?.currentStreak ?: 0,
+            isAdFreeActive = streakUiState.entitlement.active && streakUiState.entitlement.expiresAtMs > System.currentTimeMillis(),
+            onOpenStreak = { isStreakModalOpen = true },
+            onOpenSettings = { viewModel.setAddSettingsOpen(true) },
+            onSignOut = {
+                isProfileDialogOpen = false
+                onSignOut()
+            },
+            onDismiss = { isProfileDialogOpen = false }
+        )
+    }
+
     if (isGuestPromptOpen && !isSignedIn) {
         GuestStreakPromptDialog(
             onSignInClick = {
@@ -1306,87 +1350,103 @@ private fun ADMxTVTopBar(
     sleepRemainingSec: Int,
     streakCount: Int,
     isAdFreeActive: Boolean,
+    isSignedIn: Boolean,
+    userDisplayName: String,
+    userPhotoUrl: String?,
     onModeChange: (AppExperienceMode) -> Unit,
     onOpenStreak: () -> Unit,
     onOpenTimer: () -> Unit,
-    onOpenAddSettings: () -> Unit
+    onOpenAddSettings: () -> Unit,
+    onProfileOrSignInClick: () -> Unit
 ) {
+    val cleanName = userDisplayName.ifBlank { "Member" }
+    val initial = cleanName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "M"
+    var avatarError by remember(userPhotoUrl) { mutableStateOf(false) }
+
     Surface(
         color = ElevatedSlate,
         border = BorderStroke(1.dp, CardBorder)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-        ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val isCompactTopBar = maxWidth < 430.dp
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = if (isCompactTopBar) 8.dp else 12.dp, vertical = 6.dp)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.admxtv_official_logo),
-                    contentDescription = "ADMxTV logo",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .height(34.dp)
-                        .aspectRatio(1.5f)
-                        .clip(RoundedCornerShape(8.dp))
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "ADM",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = "xTV",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = ElectricCyan,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                    Text(
-                        text = "LIVE • MOVIES • CLOUD SYNC",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = LiveEmerald,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Surface(
-                    color = CardSlate,
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, CardBorder)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Row(modifier = Modifier.padding(3.dp)) {
-                        ModePill(
-                            label = "Cinema",
-                            icon = Icons.Default.Tv,
-                            selected = experienceMode == AppExperienceMode.NATIVE_PLAYER,
-                            onClick = { onModeChange(AppExperienceMode.NATIVE_PLAYER) },
-                            testTag = "mode_cinema_button"
-                        )
-                        ModePill(
-                            label = "Web",
-                            icon = Icons.Default.Public,
-                            selected = experienceMode == AppExperienceMode.WEB_SUITE,
-                            onClick = { onModeChange(AppExperienceMode.WEB_SUITE) },
-                            testTag = "mode_web_button"
-                        )
+                    Image(
+                        painter = painterResource(id = R.drawable.admxtv_official_logo),
+                        contentDescription = "ADMxTV logo",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .height(if (isCompactTopBar) 28.dp else 32.dp)
+                            .aspectRatio(1.5f)
+                            .clip(RoundedCornerShape(8.dp))
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "ADM",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "xTV",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = ElectricCyan,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1
+                            )
+                        }
+                        if (!isCompactTopBar) {
+                            Text(
+                                text = "LIVE • MOVIES • SYNC",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LiveEmerald,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Surface(
+                        color = CardSlate,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, CardBorder)
+                    ) {
+                        Row(modifier = Modifier.padding(2.dp)) {
+                            ModePill(
+                                label = "Cinema",
+                                icon = Icons.Default.Tv,
+                                selected = experienceMode == AppExperienceMode.NATIVE_PLAYER,
+                                compact = isCompactTopBar,
+                                onClick = { onModeChange(AppExperienceMode.NATIVE_PLAYER) },
+                                testTag = "mode_cinema_button"
+                            )
+                            ModePill(
+                                label = "Web",
+                                icon = Icons.Default.Public,
+                                selected = experienceMode == AppExperienceMode.WEB_SUITE,
+                                compact = isCompactTopBar,
+                                onClick = { onModeChange(AppExperienceMode.WEB_SUITE) },
+                                testTag = "mode_web_button"
+                            )
+                        }
+                    }
 
                 IconButton(
                     onClick = onOpenStreak,
@@ -1426,8 +1486,91 @@ private fun ADMxTVTopBar(
                         tint = Color.White
                     )
                 }
+
+                if (isSignedIn) {
+                    IconButton(
+                        onClick = onProfileOrSignInClick,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("top_profile_button")
+                    ) {
+                        Box(modifier = Modifier.size(36.dp)) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFF078CFF), Color(0xFF6631FF))
+                                        )
+                                    )
+                                    .border(1.5.dp, ElectricCyan.copy(alpha = 0.85f), CircleShape)
+                            ) {
+                                if (!userPhotoUrl.isNullOrBlank() && !avatarError) {
+                                    AsyncImage(
+                                        model = userPhotoUrl,
+                                        contentDescription = "Open Profile ($cleanName)",
+                                        contentScale = ContentScale.Crop,
+                                        onError = { avatarError = true },
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                    )
+                                } else {
+                                    Text(
+                                        text = initial,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .size(9.dp)
+                                    .clip(CircleShape)
+                                    .background(LiveEmerald)
+                                    .border(1.5.dp, ObsidianBg, CircleShape)
+                            )
+                        }
+                    }
+                } else {
+                    Surface(
+                        color = CardSlate,
+                        shape = RoundedCornerShape(999.dp),
+                        border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.45f)),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(onClick = onProfileOrSignInClick)
+                            .testTag("top_profile_button")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = "Login",
+                                tint = ElectricCyan,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "Login",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
             }
         }
+    }
     }
 }
 
@@ -1436,6 +1579,7 @@ private fun ModePill(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     selected: Boolean,
+    compact: Boolean = false,
     onClick: () -> Unit,
     testTag: String
 ) {
@@ -1443,13 +1587,14 @@ private fun ModePill(
         color = if (selected) NeonViolet else Color.Transparent,
         shape = RoundedCornerShape(8.dp),
         modifier = Modifier
+            .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
+            modifier = Modifier.padding(horizontal = if (compact) 7.dp else 9.dp, vertical = 6.dp)
         ) {
             Icon(
                 imageVector = icon,
@@ -1457,12 +1602,14 @@ private fun ModePill(
                 tint = if (selected) Color.White else TextMuted,
                 modifier = Modifier.size(15.dp)
             )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (selected) Color.White else TextMuted
-            )
+            if (!compact) {
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (selected) Color.White else TextMuted
+                )
+            }
         }
     }
 }

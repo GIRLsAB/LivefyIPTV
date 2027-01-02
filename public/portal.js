@@ -107,6 +107,13 @@
               <i class="fas fa-download"></i>
               <span>Download</span>
             </a>
+            <a href="${routeUrl('auth.html')}?next=${encodeURIComponent(typeof location !== 'undefined' ? (location.pathname + location.search) : '/')}" class="portal-account-btn" id="portalAccountBtn" title="Login with Google, Email, or Telegram" aria-label="Login">
+              <span class="portal-avatar-dot" id="portalAvatarDot">
+                <i class="fas fa-user" aria-hidden="true"></i>
+                <span class="portal-sync-dot" id="portalSyncDot" hidden></span>
+              </span>
+              <span class="portal-account-label" id="portalAccountLabel">Login</span>
+            </a>
           </div>
         </div>
       `;
@@ -147,6 +154,7 @@
     }
 
     registerPortalServiceWorker();
+    initPortalHeaderAccount();
     bindPortalInteractionListeners();
     if (activeRoute) {
       flushPendingSignInEvent().finally(() => {
@@ -154,6 +162,119 @@
       });
       startSessionHeartbeat();
     }
+  }
+
+  let portalAuthReadyPromise = null;
+  function updatePortalAccountButton(user) {
+    const btn = document.getElementById('portalAccountBtn');
+    const lbl = document.getElementById('portalAccountLabel');
+    const dot = document.getElementById('portalAvatarDot');
+    const syncDot = document.getElementById('portalSyncDot');
+    if (!btn || !dot) return;
+
+    const currentReturn = typeof location !== 'undefined'
+      ? `${location.pathname || '/'}${location.search || ''}`
+      : '/';
+    const isSignedIn = Boolean(user);
+    btn.classList.toggle('synced', isSignedIn);
+
+    if (isSignedIn) {
+      const displayLabel = user.displayName || user.email || (String(user.uid || '').startsWith('tg_') ? 'Telegram User' : 'ADMxTV User');
+      btn.href = `${routeUrl('account.html')}?next=${encodeURIComponent(currentReturn)}`;
+      btn.title = `Open Profile (${displayLabel})`;
+      btn.setAttribute('aria-label', `Profile (${displayLabel})`);
+      if (lbl) lbl.textContent = 'Profile';
+      if (syncDot) syncDot.hidden = false;
+
+      const candidates = [
+        user.photoURL,
+        ...(Array.isArray(user.providerData) ? user.providerData.map((p) => p && p.photoURL) : []),
+      ];
+      const photoUrl = candidates
+        .map((v) => String(v || '').trim())
+        .find((v) => /^https?:\/\//i.test(v) || /^data:image\//i.test(v)) || '';
+      const initial = String(displayLabel || 'M').trim().charAt(0).toUpperCase() || 'M';
+
+      const prevImg = dot.querySelector('img');
+      const prevInit = dot.querySelector('.portal-avatar-initial');
+      const prevIco = dot.querySelector('i.fa-user');
+
+      const showInitial = () => {
+        if (prevIco) prevIco.remove();
+        const curImg = dot.querySelector('img');
+        if (curImg) curImg.remove();
+        let span = dot.querySelector('.portal-avatar-initial');
+        if (!span) {
+          span = document.createElement('span');
+          span.className = 'portal-avatar-initial';
+          dot.prepend(span);
+        }
+        span.textContent = initial;
+      };
+
+      if (photoUrl) {
+        if (prevIco) prevIco.remove();
+        if (prevInit) prevInit.remove();
+        if (!prevImg || prevImg.getAttribute('src') !== photoUrl) {
+          if (prevImg) prevImg.remove();
+          const img = document.createElement('img');
+          img.src = photoUrl;
+          img.alt = displayLabel;
+          img.referrerPolicy = 'no-referrer';
+          img.onerror = showInitial;
+          dot.prepend(img);
+        }
+      } else {
+        showInitial();
+      }
+    } else {
+      btn.href = `${routeUrl('auth.html')}?next=${encodeURIComponent(currentReturn)}`;
+      btn.title = 'Login with Google, Email, or Telegram';
+      btn.setAttribute('aria-label', 'Login');
+      if (lbl) lbl.textContent = 'Login';
+      if (syncDot) syncDot.hidden = true;
+      const prevImg = dot.querySelector('img');
+      const prevInit = dot.querySelector('.portal-avatar-initial');
+      if (prevImg) prevImg.remove();
+      if (prevInit) prevInit.remove();
+      if (!dot.querySelector('i.fa-user')) {
+        const ico = document.createElement('i');
+        ico.className = 'fas fa-user';
+        ico.setAttribute('aria-hidden', 'true');
+        dot.prepend(ico);
+      }
+    }
+  }
+
+  function initPortalHeaderAccount() {
+    if (portalAuthReadyPromise) return portalAuthReadyPromise;
+    if (typeof window === 'undefined' || !document.getElementById('portalAccountBtn')) return Promise.resolve(null);
+    if (window.__ADMXTV_FB_USER__) {
+      updatePortalAccountButton(window.__ADMXTV_FB_USER__);
+    }
+    portalAuthReadyPromise = (async () => {
+      try {
+        const fbConfig = await resolveFirebaseConfig();
+        if (!fbConfig) return null;
+        const [appMod, authMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js'),
+        ]);
+        const app = appMod.getApps().length > 0 ? appMod.getApp() : appMod.initializeApp(fbConfig);
+        const auth = authMod.getAuth(app);
+        if (typeof authMod.setPersistence === 'function' && authMod.browserLocalPersistence) {
+          await authMod.setPersistence(auth, authMod.browserLocalPersistence).catch(() => {});
+        }
+        if (auth.currentUser) updatePortalAccountButton(auth.currentUser);
+        authMod.onAuthStateChanged(auth, (user) => {
+          updatePortalAccountButton(user || null);
+        });
+        return auth;
+      } catch (_) {
+        return null;
+      }
+    })();
+    return portalAuthReadyPromise;
   }
 
   let swRegistered = false;

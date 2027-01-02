@@ -39,16 +39,23 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import coil.compose.AsyncImage
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -1632,6 +1639,225 @@ private fun TranscriptCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (isPlaceholder) TextMuted else Color.White
             )
+        }
+    }
+}
+
+@Composable
+fun ProfileAccountDialog(
+    displayName: String,
+    subtitle: String,
+    photoUrl: String?,
+    favoritesCount: Int,
+    streakDays: Int,
+    isAdFreeActive: Boolean,
+    onOpenStreak: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onSignOut: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val cleanName = displayName.ifBlank { "Member" }
+    val initial = cleanName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "M"
+    var photoFailed by remember(photoUrl) { mutableStateOf(false) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            color = ElevatedSlate,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, CardBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("native_profile_dialog")
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(20.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Surface(
+                        color = LiveEmerald.copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(999.dp),
+                        border = BorderStroke(1.dp, LiveEmerald.copy(alpha = 0.45f))
+                    ) {
+                        Text(
+                            text = "SYNCED",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LiveEmerald,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("profile_close_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close profile",
+                            tint = Color.White
+                        )
+                    }
+                }
+
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(76.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(ElectricCyan.copy(alpha = 0.85f), Color(0xFF6631FF))
+                            )
+                        )
+                        .border(2.dp, ElectricCyan.copy(alpha = 0.85f), CircleShape)
+                ) {
+                    if (!photoUrl.isNullOrBlank() && !photoFailed) {
+                        AsyncImage(
+                            model = photoUrl,
+                            contentDescription = cleanName,
+                            contentScale = ContentScale.Crop,
+                            onError = { photoFailed = true },
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(CircleShape)
+                        )
+                    } else {
+                        Text(
+                            text = initial,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = Color.White,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = cleanName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (subtitle.isNotBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Surface(
+                        color = CardSlate,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, CardBorder),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(10.dp)
+                        ) {
+                            Icon(Icons.Default.Favorite, contentDescription = null, tint = BroadcastCrimson, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("$favoritesCount", style = MaterialTheme.typography.titleSmall, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("Favorites", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                        }
+                    }
+                    Surface(
+                        color = CardSlate,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, CardBorder),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(10.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.LocalFireDepartment,
+                                contentDescription = null,
+                                tint = if (isAdFreeActive) LiveEmerald else ElectricCyan,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("${streakDays}d", style = MaterialTheme.typography.titleSmall, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(if (isAdFreeActive) "Ad-Free" else "Streak", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                        }
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            onOpenStreak()
+                        },
+                        border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.5f)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("profile_open_streak_button")
+                    ) {
+                        Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Rewards", color = Color.White, maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            onOpenSettings()
+                        },
+                        border = BorderStroke(1.dp, CardBorder),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("profile_open_settings_button")
+                    ) {
+                        Icon(Icons.Default.Settings, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Settings", color = Color.White, maxLines = 1)
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        onDismiss()
+                        onSignOut()
+                    },
+                    border = BorderStroke(1.dp, BroadcastCrimson.copy(alpha = 0.65f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("profile_sign_out_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = null,
+                        tint = BroadcastCrimson,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Sign Out", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 }

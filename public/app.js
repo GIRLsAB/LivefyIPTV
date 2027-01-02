@@ -1727,7 +1727,7 @@ function updateCloudSyncUi() {
 
   if (headerBtn && headerLabel) {
     const isSignedIn = Boolean(fbUser);
-    headerBtn.classList.toggle('synced', isSignedIn && (fbSyncState === 'synced' || fbSyncState === 'syncing' || fbSyncState === 'idle'));
+    headerBtn.classList.toggle('synced', isSignedIn);
     headerBtn.classList.toggle('active-profile-tab', isSignedIn && document.body.getAttribute('data-web-tab') === 'profile');
     const accountLabel = fbUser
       ? (fbUser.email || fbUser.displayName || (String(fbUser.uid || '').startsWith('tg_') ? 'Telegram User' : 'ADMxTV User'))
