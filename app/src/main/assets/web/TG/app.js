@@ -468,6 +468,7 @@
     document.querySelectorAll('.nav').forEach((n) => {
       n.classList.toggle('active', n.dataset.page === valid);
     });
+    syncHeaderAccountUi();
     syncBackButton();
     if (valid === 'home' && tgHomeDash) tgHomeDash.refresh();
     if (valid === 'saved') renderSaved();
@@ -509,6 +510,44 @@
     updateResumeButton();
     renderContinueWatching();
     renderCustomPlaylists();
+    syncHeaderAccountUi();
+  }
+
+  function syncHeaderAccountUi() {
+    const hdrBtn = document.getElementById('headerAccountBtn');
+    const hdrLbl = document.getElementById('headerAccountLabel');
+    const dot = document.getElementById('topServerDot');
+    const signOutBtn = document.getElementById('btnTgSignOut');
+    const isLoggedIn = Boolean(currentFbUser || tgAuthVerifiedForId);
+    if (hdrBtn) {
+      hdrBtn.classList.toggle('synced', isLoggedIn);
+      hdrBtn.classList.toggle('active-profile-tab', isLoggedIn && activePage === 'profile');
+      hdrBtn.title = isLoggedIn
+        ? (lang === 'bn' ? 'প্রোফাইল খুলুন' : 'Open Profile')
+        : (lang === 'bn' ? 'লগইন করুন' : 'Login to ADMxTV');
+      hdrBtn.setAttribute('aria-label', isLoggedIn ? 'Profile' : 'Login');
+    }
+    if (hdrLbl) {
+      hdrLbl.textContent = isLoggedIn
+        ? (lang === 'bn' ? 'প্রোফাইল' : 'Profile')
+        : (lang === 'bn' ? 'লগইন' : 'Login');
+    }
+    if (dot) dot.hidden = !isLoggedIn;
+    if (signOutBtn) signOutBtn.hidden = !currentFbUser;
+  }
+
+  function resetTopUserAvatarIcon() {
+    const el = document.getElementById('topUserAvatar');
+    if (!el) return;
+    el.textContent = '';
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('fill', 'currentColor');
+    path.setAttribute('d', 'M12 12a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm0 2.1c-4 0-7.5 2-7.5 4.8v1.1h15v-1.1c0-2.8-3.5-4.8-7.5-4.8Z');
+    svg.appendChild(path);
+    el.appendChild(svg);
   }
 
   function updateAvatarSlot(el, name, photoUrl) {
@@ -529,14 +568,15 @@
 
   function initTelegramUserPreview() {
     const u = getActiveTelegramUser();
-    if (!u) return;
+    if (!u) {
+      syncHeaderAccountUi();
+      return;
+    }
     const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || 'Telegram User';
     const greet = document.getElementById('user-greeting');
     const pName = document.getElementById('profileName');
     const pSub = document.getElementById('profileSub');
-    const hdrLbl = document.getElementById('headerAccountLabel');
     if (greet) greet.textContent = `Hello, ${(u.first_name || fullName).slice(0, 26)}!`;
-    if (hdrLbl) hdrLbl.textContent = String(u.first_name || fullName).slice(0, 14);
     if (pName) pName.textContent = fullName;
     if (pSub) {
       pSub.textContent = u.username
@@ -545,6 +585,7 @@
     }
     updateAvatarSlot(document.getElementById('topUserAvatar'), fullName, u.photo_url);
     updateAvatarSlot(document.getElementById('profileAvatar'), fullName, u.photo_url);
+    syncHeaderAccountUi();
   }
 
   function showVerifiedUser(user, badgeLabel = 'VERIFIED') {
@@ -557,12 +598,8 @@
     const pSub = document.getElementById('profileSub');
     const badge = document.getElementById('accountBadge');
     const tgBtn = document.getElementById('btnTgSignIn');
-    const hdrBtn = document.getElementById('headerAccountBtn');
-    const hdrLbl = document.getElementById('headerAccountLabel');
 
     if (greet) greet.textContent = `Hello, ${String(greetName).slice(0, 26)}!`;
-    if (hdrLbl) hdrLbl.textContent = String(greetName).slice(0, 14);
-    if (hdrBtn) hdrBtn.classList.add('synced');
     if (pName) pName.textContent = display;
     if (pSub) {
       const tgLabel = user.telegramId ? `TG ${String(user.telegramId).slice(0, 20)}` : `ID ${String(user.uid || '').slice(0, 14)}`;
@@ -581,6 +618,7 @@
     }
     updateAvatarSlot(document.getElementById('topUserAvatar'), display, user.photoUrl);
     updateAvatarSlot(document.getElementById('profileAvatar'), display, user.photoUrl);
+    syncHeaderAccountUi();
   }
 
   function parseM3u(text) {
@@ -3013,12 +3051,24 @@
   function resetActiveUserState() {
     clearListeners();
     currentFbUser = null;
+    tgAuthVerifiedForId = '';
     streakDoc = null;
     entitlementDoc = null;
     rewardList = [];
     serverSessionId = '';
     window.__ADMXTV_FB_USER__ = null;
     window.dispatchEvent(new CustomEvent('admxtv:auth-state', { detail: { user: null } }));
+    const pName = document.getElementById('profileName');
+    const pSub = document.getElementById('profileSub');
+    const badge = document.getElementById('accountBadge');
+    if (pName) pName.textContent = 'Guest Viewer';
+    if (pSub) pSub.textContent = 'Auto-signs in inside Telegram • Or link Google / Email';
+    if (badge) {
+      badge.textContent = 'GUEST';
+      badge.className = 'badge';
+    }
+    resetTopUserAvatarIcon();
+    syncHeaderAccountUi();
   }
 
   async function onFirebaseUserChanged(user) {
@@ -3540,9 +3590,20 @@
       haptic('light');
       go('live');
     });
-    document.getElementById('headerAccountBtn')?.addEventListener('click', () => {
+    document.getElementById('headerAccountBtn')?.addEventListener('click', async () => {
       haptic('light');
-      go('profile');
+      if (currentFbUser || tgAuthVerifiedForId) {
+        go('profile');
+        return;
+      }
+      if (getLiveInitData()) {
+        const ok = await signInWithTelegramMiniApp({ silent: false, force: true });
+        if (ok) {
+          go('profile');
+          return;
+        }
+      }
+      window.location.href = '../auth.html?next=/TG/';
     });
     document.getElementById('sleepOpenBtn')?.addEventListener('click', () => {
       haptic('light');
@@ -4251,6 +4312,17 @@
 
     // Streak, Auth & Server actions
     document.getElementById('btnTgSignIn')?.addEventListener('click', () => signInWithTelegramMiniApp({ silent: false, force: true }));
+    document.getElementById('btnTgSignOut')?.addEventListener('click', async () => {
+      haptic('light');
+      if (!fbAuth) return;
+      try {
+        const authM = await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js');
+        await authM.signOut(fbAuth);
+        notify(lang === 'bn' ? 'সাইন আউট সম্পন্ন হয়েছে' : 'Signed out');
+      } catch (_) {
+        notify('Unable to sign out right now');
+      }
+    });
     document.getElementById('btnVerifyCheckIn')?.addEventListener('click', performCheckIn);
     document.getElementById('btnModeAuto')?.addEventListener('click', () => setClaimMode('auto'));
     document.getElementById('btnModeManual')?.addEventListener('click', () => setClaimMode('manual'));

@@ -1300,13 +1300,13 @@ svg {
   background: rgba(11, 20, 48, 0.45);
 }
 
-/* Floating Capsule Bottom Nav */
+/* Floating 4-Tab Capsule Bottom Nav (Profile moves to top-right header) */
 .bottom {
   position: fixed;
   bottom: calc(12px + var(--safe-b));
   left: 50%;
   transform: translateX(-50%);
-  width: min(720px, calc(100% - 20px));
+  width: min(560px, calc(100% - 20px));
   display: flex;
   justify-content: space-around;
   gap: 4px;
@@ -1697,6 +1697,13 @@ body.tg-web-unified {
   background: rgba(22, 199, 132, 0.14);
 }
 
+.header-btn.cloud-btn.active-profile-tab {
+  color: #fff;
+  background: linear-gradient(135deg, #078cff, #6631ff);
+  border-color: rgba(56, 214, 255, 0.72);
+  box-shadow: 0 0 20px rgba(22, 123, 255, 0.45);
+}
+
 .cloud-avatar-dot {
   position: relative;
   width: 26px;
@@ -1743,6 +1750,7 @@ body.tg-web-unified {
   border: 1.5px solid #070b1c;
 }
 
+.sync-indicator-dot[hidden] { display: none; }
 .sync-indicator-dot.warn { background: var(--amber); }
 .sync-indicator-dot.err { background: var(--offline); }
 

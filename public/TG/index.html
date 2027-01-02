@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
-  <link rel="stylesheet" href="./styles.css?v=2.2.0">
+  <link rel="stylesheet" href="./styles.css?v=2.3.0">
   <link rel="stylesheet" href="../home-dashboard.css?v=1.1.0">
   <link rel="stylesheet" href="../referral-ui.css?v=1.0.0">
 </head>
@@ -61,14 +61,14 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1l2-1.6-2-3.4-2.4.8a7.2 7.2 0 0 0-1.7-1L14.8 3h-5.6l-.4 2.8a7.2 7.2 0 0 0-1.7 1l-2.4-.8-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2l-2 1.6 2 3.4 2.4-.8a7.2 7.2 0 0 0 1.7 1l.4 2.8h5.6l.4-2.8a7.2 7.2 0 0 0 1.7-1l2.4.8 2-3.4-2-1.6c.07-.33.1-.66.1-1Z"/></svg>
         </button>
 
-        <button class="header-btn cloud-btn" id="headerAccountBtn" type="button" title="Account &amp; Sync" aria-label="Account and Sync">
+        <button class="header-btn cloud-btn" id="headerAccountBtn" type="button" title="Login" aria-label="Login">
           <span class="cloud-avatar-dot">
             <span id="topUserAvatar" class="cloud-avatar-inner">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm0 2.1c-4 0-7.5 2-7.5 4.8v1.1h15v-1.1c0-2.8-3.5-4.8-7.5-4.8Z"/></svg>
             </span>
-            <span class="sync-indicator-dot" id="topServerDot"></span>
+            <span class="sync-indicator-dot" id="topServerDot" hidden></span>
           </span>
-          <span id="headerAccountLabel">Sign In</span>
+          <span id="headerAccountLabel">Login</span>
         </button>
       </div>
     </div>
@@ -736,6 +736,7 @@
             <button type="button" class="cta" id="btnTgSignIn">Sign In with Telegram</button>
             <a href="../auth.html?next=/TG/" target="_blank" rel="noopener noreferrer" class="secondary auth-link-btn" id="btnEmailSignIn" data-i18n="signin_email">Sign In with Email / Google</a>
             <a href="./account" target="_blank" rel="noopener noreferrer" class="secondary auth-link-btn" id="btnAccountSecurity">Account &amp; Security</a>
+            <button type="button" class="secondary" id="btnTgSignOut" hidden>Sign Out</button>
           </div>
         </div>
 
@@ -976,7 +977,7 @@
     </div>
   </div>
 
-  <!-- Floating 5-Tab Bottom Navigation (Live TV Default) -->
+  <!-- Floating 4-Tab Bottom Navigation (Profile moves to top-right header) -->
   <nav class="bottom" aria-label="Main navigation">
     <button type="button" class="nav" data-page="home">
       <span>
@@ -1002,12 +1003,6 @@
       </span>
       <small data-i18n="nav_rewards">Rewards</small>
     </button>
-    <button type="button" class="nav" data-page="profile">
-      <span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/></svg>
-      </span>
-      <small data-i18n="nav_profile">Profile</small>
-    </button>
   </nav>
 
   <div class="fs-suggest-backdrop" id="fsSuggestBackdrop" aria-hidden="true"></div>
@@ -1015,7 +1010,7 @@
   <script src="../home-dashboard.js?v=1.1.0" defer></script>
   <script src="../referral-ui.js?v=1.0.0" defer></script>
   <script src="./live-chat.js?v=1.0.0" defer></script>
-  <script src="./app.js?v=2.2.0" defer></script>
+  <script src="./app.js?v=2.3.0" defer></script>
   <script src="../runtime-config.js?v=1.0.0" defer></script>
 </body>
 </html>

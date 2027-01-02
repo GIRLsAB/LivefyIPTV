@@ -307,12 +307,15 @@ test('/TG/ Telegram Mini App uses @ABsUP design with live TV, streak, auth, zero
   const webHtml = fs.readFileSync(path.resolve('public/WEB/index.html'), 'utf8');
   const webCss = fs.readFileSync(path.resolve('public/styles.css'), 'utf8');
   const webJs = fs.readFileSync(path.resolve('public/app.js'), 'utf8');
-  assert.ok(webHtml.includes('id="webBottomNav"'), 'WEB/index.html must include floating 5-tab bottom nav');
+  assert.ok(webHtml.includes('id="webBottomNav"'), 'WEB/index.html must include floating bottom nav');
+  assert.equal(webHtml.includes('data-web-tab="profile"'), false, 'WEB/index.html bottom nav must omit Profile tab');
+  assert.equal(tgHtml.includes('data-page="profile">'), false, 'TG/index.html bottom nav must omit Profile tab');
+  assert.ok(webJs.includes("headerLabel.textContent = isSignedIn ? 'Profile' : 'Login'"), 'app.js must show Login when logged out and Profile when logged in');
   assert.equal(webHtml.includes('class="top-nav-pills"'), false, 'WEB/index.html must use bottom tabs only (no top-nav-pills)');
   assert.ok(webHtml.includes('id="minimalPlayerToggle"'), 'WEB/index.html Settings must include Minimal Player Mode toggle');
   assert.ok(webHtml.includes('id="webRewardsView"') && webHtml.includes('id="webProfileView"'), 'WEB/index.html must include Rewards and Profile tab views');
   assert.ok(webCss.includes('.video-player-container.minimal-player'), 'styles.css must style .minimal-player mode');
-  assert.ok(webJs.includes('sf_minimal_player') && webJs.includes('initWebFiveTabShell'), 'app.js must wire Minimal Player toggle and 5-tab shell');
+  assert.ok(webJs.includes('sf_minimal_player') && webJs.includes('initWebFiveTabShell'), 'app.js must wire Minimal Player toggle and tab shell');
 
   for (const rel of ['home-dashboard.css', 'home-dashboard.js']) {
     const pub = fs.readFileSync(path.resolve('public', rel), 'utf8');

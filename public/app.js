@@ -1659,19 +1659,57 @@ async function computeFavoriteDocId(channelName) {
 function updateCloudSyncUi() {
   const headerBtn = document.getElementById('cloudSyncBtn');
   const headerLabel = document.getElementById('cloudSyncLabel');
+  const avatarDot = document.getElementById('cloudAvatarDot');
+  const indicatorDot = document.getElementById('cloudIndicatorDot');
   const settingsLabel = document.getElementById('settingsCloudAccountLabel');
   const settingsBadge = document.getElementById('settingsCloudBadge');
   const banner = document.getElementById('favoritesSyncBanner');
 
   if (headerBtn && headerLabel) {
-    headerBtn.classList.toggle('synced', fbSyncState === 'synced' || fbSyncState === 'syncing');
+    const isSignedIn = Boolean(fbUser);
+    headerBtn.classList.toggle('synced', isSignedIn && (fbSyncState === 'synced' || fbSyncState === 'syncing' || fbSyncState === 'idle'));
+    headerBtn.classList.toggle('active-profile-tab', isSignedIn && document.body.getAttribute('data-web-tab') === 'profile');
     const accountLabel = fbUser
       ? (fbUser.email || fbUser.displayName || (String(fbUser.uid || '').startsWith('tg_') ? 'Telegram User' : 'ADMxTV User'))
       : '';
-    headerLabel.textContent = fbUser ? 'Synced' : 'Sign In';
-    headerBtn.title = fbUser
-      ? `Synced as ${accountLabel} (Click to Sign Out)`
-      : 'Sign in with Google, Email, or Telegram to sync Favorites';
+    headerLabel.textContent = isSignedIn ? 'Profile' : 'Login';
+    headerBtn.title = isSignedIn
+      ? `Open Profile (${accountLabel})`
+      : 'Login with Google, Email, or Telegram';
+    headerBtn.setAttribute('aria-label', isSignedIn ? 'Profile' : 'Login');
+
+    if (indicatorDot) indicatorDot.hidden = !isSignedIn;
+    if (avatarDot) {
+      const safePhoto = fbUser && fbUser.photoURL ? String(fbUser.photoURL).trim() : '';
+      const existingImg = avatarDot.querySelector('img');
+      const existingIco = avatarDot.querySelector('i.fa-user');
+      if (isSignedIn && safePhoto && /^https?:\/\//i.test(safePhoto)) {
+        if (existingIco) existingIco.remove();
+        if (!existingImg || existingImg.getAttribute('src') !== safePhoto) {
+          if (existingImg) existingImg.remove();
+          const img = document.createElement('img');
+          img.src = safePhoto;
+          img.alt = accountLabel || 'Profile';
+          img.referrerPolicy = 'no-referrer';
+          img.onerror = () => {
+            img.remove();
+            if (!avatarDot.querySelector('i.fa-user')) {
+              const fallbackIco = document.createElement('i');
+              fallbackIco.className = 'fas fa-user';
+              avatarDot.prepend(fallbackIco);
+            }
+          };
+          avatarDot.prepend(img);
+        }
+      } else {
+        if (existingImg) existingImg.remove();
+        if (!existingIco) {
+          const ico = document.createElement('i');
+          ico.className = 'fas fa-user';
+          avatarDot.prepend(ico);
+        }
+      }
+    }
   }
 
   updateFavoritesCountUi();
@@ -3763,7 +3801,13 @@ function setupEvents() {
       location.reload();
     };
   }
-  document.getElementById('cloudSyncBtn').onclick = () => handleCloudSyncButton(false);
+  document.getElementById('cloudSyncBtn').onclick = () => {
+    if (fbUser && typeof window.__ADMXTV_SET_WEB_TAB__ === 'function') {
+      window.__ADMXTV_SET_WEB_TAB__('profile');
+      return;
+    }
+    handleCloudSyncButton(false);
+  };
   document.getElementById('settingsCloudSyncBtn').onclick = () => handleCloudSyncButton(true);
 
   const shareAppLinkBtn = document.getElementById('shareAppLinkBtn');
@@ -9210,10 +9254,23 @@ function initWebFiveTabShell() {
     if (favBadge) favBadge.textContent = `${favCount} Favorites`;
 
     const activeUser = (typeof fbUser !== 'undefined' && fbUser) || window.__ADMXTV_FB_USER__ || null;
+    const headerBtn = document.getElementById('cloudSyncBtn');
+    const headerLabel = document.getElementById('cloudSyncLabel');
+    const indicatorDot = document.getElementById('cloudIndicatorDot');
+    const curWebTab = document.body.getAttribute('data-web-tab') || 'live';
+    if (headerBtn && headerLabel) {
+      headerBtn.classList.toggle('synced', Boolean(activeUser));
+      headerBtn.classList.toggle('active-profile-tab', Boolean(activeUser) && curWebTab === 'profile');
+      headerLabel.textContent = activeUser ? 'Profile' : 'Login';
+      if (indicatorDot) indicatorDot.hidden = !activeUser;
+    }
+
     const pName = document.getElementById('webProfileName');
     const pSub = document.getElementById('webProfileSub');
     const pBadge = document.getElementById('webProfileAccountBadge');
     const pAvatar = document.getElementById('webProfileAvatar');
+    const pSyncBtn = document.getElementById('webProfileSyncBtn');
+    const rewardsAuthBtn = document.getElementById('webRewardsAuthBtn');
     if (activeUser) {
       const display = activeUser.displayName || activeUser.email || 'Member';
       if (pName) pName.textContent = display;
@@ -9225,6 +9282,8 @@ function initWebFiveTabShell() {
       if (pAvatar && activeUser.photoURL) {
         pAvatar.innerHTML = `<img src="${escapeHtml(activeUser.photoURL)}" alt="${escapeHtml(display)}">`;
       }
+      if (pSyncBtn) pSyncBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Sign Out';
+      if (rewardsAuthBtn) rewardsAuthBtn.innerHTML = '<i class="fas fa-user"></i> Open Profile';
     } else {
       if (pName) pName.textContent = 'Guest Viewer';
       if (pSub) pSub.textContent = 'Sign in with Google, Email, or Telegram to sync Favorites & Watch Streak.';
@@ -9233,6 +9292,8 @@ function initWebFiveTabShell() {
         pBadge.className = 'web-status-pill warn';
       }
       if (pAvatar) pAvatar.innerHTML = '<i class="fas fa-user"></i>';
+      if (pSyncBtn) pSyncBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login / Cloud Sync';
+      if (rewardsAuthBtn) rewardsAuthBtn.innerHTML = '<i class="fas fa-user-shield"></i> Login to Sync';
     }
 
     const now = new Date();
@@ -9314,6 +9375,8 @@ function initWebFiveTabShell() {
     nav.querySelectorAll('.web-nav-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.webTab === tab);
     });
+    const activeUser = (typeof fbUser !== 'undefined' && fbUser) || window.__ADMXTV_FB_USER__ || null;
+    document.getElementById('cloudSyncBtn')?.classList.toggle('active-profile-tab', tab === 'profile' && Boolean(activeUser));
 
     if (tab === 'saved') {
       document.querySelectorAll('[data-saved-mode]').forEach((b) => {
@@ -9332,6 +9395,7 @@ function initWebFiveTabShell() {
 
     if (!skipScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+  window.__ADMXTV_SET_WEB_TAB__ = (t) => setActiveWebTab(t);
 
   nav.querySelectorAll('.web-nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => setActiveWebTab(btn.dataset.webTab));
@@ -9351,7 +9415,14 @@ function initWebFiveTabShell() {
     }
   });
   document.getElementById('webProfileSyncBtn')?.addEventListener('click', () => {
-    document.getElementById('cloudSyncBtn')?.click();
+    handleCloudSyncButton(false);
+  });
+  document.getElementById('webRewardsAuthBtn')?.addEventListener('click', (e) => {
+    const activeUser = (typeof fbUser !== 'undefined' && fbUser) || window.__ADMXTV_FB_USER__ || null;
+    if (activeUser) {
+      e.preventDefault();
+      setActiveWebTab('profile');
+    }
   });
   document.getElementById('webProfileSettingsBtn')?.addEventListener('click', () => {
     document.getElementById('headerSettingsBtn')?.click();
